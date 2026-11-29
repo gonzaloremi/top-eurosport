@@ -582,3 +582,4 @@ html, body { overflow-x: clip; max-width: 100%; }
   .sheet-hint { color: var(--muted); margin-top: 14px; text-align: center; }
   body.picker-open { overflow: hidden; }
 }
+footer .credits { width: 100%; font-size: 0.78rem; opacity: 0.75; }

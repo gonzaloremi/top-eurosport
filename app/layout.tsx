@@ -60,6 +60,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           <span>
             <Link href="/regles">Règles</Link> · <Link href="/palmares">Palmarès</Link>
           </span>
+          <span className="credits">Idée originale et règles du jeu : Thim Baroudel 🏆</span>
         </footer>
         <InstallPrompt />
       </body>
