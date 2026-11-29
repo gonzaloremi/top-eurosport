@@ -728,3 +728,7 @@ body.modal-open { overflow: hidden; }
   text-transform: none !important; letter-spacing: 0; font-size: 14px; line-height: 1;
 }
 h2 .info-btn, h2 .info-btn[aria-haspopup] { font-size: 15px; }
+.info-btn, .info-btn[aria-haspopup] {
+  font-family: var(--body) !important; font-style: normal !important; font-weight: 800; font-size: 13px;
+}
+h2 .info-btn, h2 .info-btn[aria-haspopup] { font-size: 14px; }
