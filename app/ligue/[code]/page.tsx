@@ -39,9 +39,13 @@ export default async function LeaguePage({
   const season = saison && seasons.includes(Number(saison)) ? Number(saison) : now;
   const locked = isLocked(season);
 
-  const { standings, details, results } = await computeStandings(members, season);
+  const { standings, details, results, preds } = await computeStandings(members, season);
+  // nombre d'athlètes choisis dans les deux tops (hors brouillon)
+  const filled = (id: number) => {
+    const p = preds.get(id);
+    return p ? p.monde.slice(0, 10).filter((x) => x.name).length + p.france.slice(0, 10).filter((x) => x.name).length : 0;
+  };
   const published = hasResults(results);
-  const submitted = standings.filter((s) => s.submitted).length;
 
   const h = await headers();
   const origin = `${h.get("x-forwarded-proto") ?? "https"}://${h.get("host")}`;
@@ -61,7 +65,7 @@ export default async function LeaguePage({
               </div>
               <h1 style={{ marginTop: 6 }}>{league.name}</h1>
               <p className="muted" style={{ marginTop: 8 }}>
-                {members.length} joueur{members.length > 1 ? "s" : ""} · {submitted} prono{submitted > 1 ? "s" : ""} envoyé{submitted > 1 ? "s" : ""}
+                {members.length} joueur{members.length > 1 ? "s" : ""} · {standings.filter((x) => filled(x.userId) === 20).length} complet{standings.filter((x) => filled(x.userId) === 20).length > 1 ? "s" : ""}
               </p>
             </div>
             <div className="code-tiles" aria-label={`Code ${league.code}`}>
@@ -102,7 +106,11 @@ export default async function LeaguePage({
                   {s.name}
                   {s.userId === user.id && <span className="muted"> (moi)</span>}
                 </strong>
-                {s.submitted ? <span className="chip ok">✔ envoyé</span> : <span className="chip wait">⏳ pas encore</span>}
+                {filled(s.userId) === 20 ? (
+                  <span className="chip ok">✔ Complet</span>
+                ) : (
+                  <span className={`chip ${filled(s.userId) ? "wait" : "empty"}`}>{filled(s.userId)}/20</span>
+                )}
               </li>
             ))}
           </ul>
