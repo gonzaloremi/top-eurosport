@@ -109,7 +109,7 @@ export default async function LeaguePage({
                 {filled(s.userId) === 20 ? (
                   <span className="chip ok">✔ Complet</span>
                 ) : (
-                  <span className={`chip ${filled(s.userId) ? "wait" : "empty"}`}>{filled(s.userId)}/20</span>
+                  <span className={`chip ${filled(s.userId) ? "wait" : "zero"}`}>{filled(s.userId)}/20</span>
                 )}
               </li>
             ))}
