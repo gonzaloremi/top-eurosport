@@ -615,3 +615,13 @@ footer .credits { width: 100%; font-size: 0.78rem; opacity: 0.75; }
 .season-switch { flex-wrap: nowrap; flex: none; }
 .section-title { gap: 10px; }
 .section-title > div { min-width: 0; }
+
+/* Classement : choix Général / mes ligues */
+.scope-switch { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin: 0 0 18px; padding-bottom: 2px; }
+.scope-switch::-webkit-scrollbar { display: none; }
+.scope-switch a {
+  flex: none; white-space: nowrap; text-decoration: none; padding: 8px 14px; border-radius: 999px;
+  border: 1px solid var(--stroke-strong); color: var(--muted); font-weight: 800; font-size: 0.9rem; max-width: 70vw;
+  overflow: hidden; text-overflow: ellipsis;
+}
+.scope-switch a.active { background: var(--ink); color: var(--page); border-color: var(--ink); }

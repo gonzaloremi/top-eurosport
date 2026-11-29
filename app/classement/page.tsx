@@ -1,22 +1,29 @@
 import Link from "next/link";
 import { requireUser } from "@/lib/auth";
 import { sql, ensureSchema } from "@/lib/db";
-import { computeStandings, hasResults } from "@/lib/data";
+import { computeStandings, getMembers, getMyLeagues, hasResults } from "@/lib/data";
 import { currentSeason, isLocked, timeLeft } from "@/lib/season";
 import { JerseyCard, YellowJersey } from "../components/standings";
 
 /** Classement général : tous les joueurs, toutes ligues confondues. */
-export default async function ClassementGeneral({ searchParams }: { searchParams: Promise<{ saison?: string }> }) {
+export default async function ClassementGeneral({ searchParams }: { searchParams: Promise<{ saison?: string; ligue?: string }> }) {
   const user = await requireUser();
   await ensureSchema();
   const now = currentSeason();
   const seasonRows = await sql`SELECT DISTINCT season FROM predictions WHERE position <= 10 ORDER BY season DESC`;
   const seasons = [...new Set([now, ...seasonRows.map((r) => r.season as number)])].filter((s) => s <= now).sort((a, b) => b - a);
-  const { saison } = await searchParams;
+  const { saison, ligue } = await searchParams;
   const season = saison && seasons.includes(Number(saison)) ? Number(saison) : now;
   const locked = isLocked(season);
 
-  const players = await sql<{ id: number; display_name: string }[]>`SELECT id, display_name FROM users ORDER BY created_at`;
+  // Périmètre : tous les joueurs, ou une de mes ligues
+  const myLeagues = await getMyLeagues(user.id);
+  const league = typeof ligue === "string" ? myLeagues.find((l) => l.code === ligue.toUpperCase()) : undefined;
+  const players = league
+    ? await getMembers(league.id)
+    : await sql<{ id: number; display_name: string }[]>`SELECT id, display_name FROM users ORDER BY created_at`;
+  const q = (extra: Record<string, string>) =>
+    `/classement?${new URLSearchParams({ ...(league ? { ligue: league.code } : {}), ...(season !== now ? { saison: String(season) } : {}), ...extra })}`;
   const { standings, results } = await computeStandings(players, season);
   const submitted = standings.filter((s) => s.submitted);
   const published = hasResults(results);
@@ -25,19 +32,34 @@ export default async function ClassementGeneral({ searchParams }: { searchParams
     <>
       <div className="section-title" style={{ marginTop: 6, flexWrap: "wrap" }}>
         <div>
-          <div className="kicker">Toutes les ligues · saison {season}</div>
-          <h1>Classement général</h1>
+          <div className="kicker">{league ? "Ligue" : "Toutes les ligues"} · saison {season}</div>
+          <h1>{league ? league.name : "Classement général"}</h1>
         </div>
         {seasons.length > 1 && (
           <nav className="season-switch">
             {seasons.map((s) => (
-              <Link key={s} href={`/classement?saison=${s}`} className={s === season ? "active" : ""}>
+              <Link key={s} href={q({ saison: String(s) })} className={s === season ? "active" : ""}>
                 {s}
               </Link>
             ))}
           </nav>
         )}
       </div>
+
+      <nav className="scope-switch" aria-label="Périmètre du classement">
+        <Link href={`/classement${season !== now ? `?saison=${season}` : ""}`} className={!league ? "active" : ""}>
+          🌍 Général
+        </Link>
+        {myLeagues.map((l) => (
+          <Link
+            key={l.id}
+            href={`/classement?${new URLSearchParams({ ligue: l.code, ...(season !== now ? { saison: String(season) } : {}) })}`}
+            className={league?.id === l.id ? "active" : ""}
+          >
+            {l.name}
+          </Link>
+        ))}
+      </nav>
 
       {!locked ? (
         <section className="card">
