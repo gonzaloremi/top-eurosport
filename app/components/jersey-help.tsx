@@ -49,9 +49,9 @@ export function JerseysHelp() {
   return (
     <>
       <p>3 maillots par ligue, avec le maximum de points possible :</p>
-      <div className="help-row yellow"><span>🟨 Jaune · Monde + France</span><b>60 pts</b></div>
       <div className="help-row rainbow"><span>🌈 Arc-en-ciel · Monde</span><b>30 pts</b></div>
       <div className="help-row blue"><span>🟦 Bleu · France</span><b>30 pts</b></div>
+      <div className="help-row yellow"><span>🟨 Jaune · Monde + France</span><b>60 pts</b></div>
       <Scoring />
     </>
   );
