@@ -722,3 +722,9 @@ body.modal-open { overflow: hidden; }
 @keyframes fadein { from { opacity: 0; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .modal-card, .modal-backdrop { animation: none; } }
 .help-points { margin-top: 4px !important; }
+/* Le bouton d'aide affiche bien un « i » minuscule */
+.info-btn, .info-btn[aria-haspopup] {
+  font-family: Georgia, "Times New Roman", serif !important; font-style: italic; font-weight: 700;
+  text-transform: none !important; letter-spacing: 0; font-size: 14px; line-height: 1;
+}
+h2 .info-btn, h2 .info-btn[aria-haspopup] { font-size: 15px; }
