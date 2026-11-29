@@ -85,6 +85,11 @@ export async function syncCatalog(sql: Db) {
       AND NOT ((a.search_key || '|' || a.sport) = ANY(${keep}))
       AND NOT EXISTS (SELECT 1 FROM predictions p WHERE p.athlete_id = a.id)
       AND NOT EXISTS (SELECT 1 FROM results r WHERE r.athlete_id = a.id)`;
+  // Les noms recopiés dans les pronos et résultats suivent l'orthographe du catalogue
+  await sql`UPDATE predictions p SET athlete = a.display_name FROM athletes a
+            WHERE p.athlete_id = a.id AND p.athlete <> a.display_name`;
+  await sql`UPDATE results r SET athlete = a.display_name FROM athletes a
+            WHERE r.athlete_id = a.id AND r.athlete <> a.display_name`;
   // Corrections de noms dans les tops historiques déjà chargés en base
   for (const [season, from, to] of HISTORY_RENAMES)
     await sql`UPDATE results SET athlete = ${to}, athlete_id = NULL WHERE season = ${season} AND athlete = ${from}`;

@@ -610,3 +610,8 @@ footer .credits { width: 100%; font-size: 0.78rem; opacity: 0.75; }
 .user-box { display: flex; gap: 6px; align-items: center; }
 .admin-link { padding: 8px 10px; }
 @media (max-width: 400px) { .tabs-nav .l-full { display: none; } .tabs-nav .l-short { display: inline; } .tabs-nav a { padding: 8px 4px; font-size: 0.8rem; } }
+/* Pastilles et sélecteurs de saison toujours sur une ligne */
+.pill { white-space: nowrap; flex: none; }
+.season-switch { flex-wrap: nowrap; flex: none; }
+.section-title { gap: 10px; }
+.section-title > div { min-width: 0; }
