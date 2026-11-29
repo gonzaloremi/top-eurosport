@@ -23,8 +23,9 @@ export const JERSEY_HELP = {
 export function Scoring() {
   return (
     <>
-      <div className="help-row green">✔ Bonne place : <b>3 pts</b></div>
-      <div className="help-row orange">≈ Dans le top 10 mais mal placé : <b>1 pt</b></div>
+      <p className="help-points">
+        <b>3 pts</b> si l&apos;athlète est à la bonne place, <b>1 pt</b> s&apos;il est dans le top 10 mais mal placé.
+      </p>
       <p className="help-note">En cas d&apos;égalité, celui qui a le plus de places exactes passe devant.</p>
     </>
   );
