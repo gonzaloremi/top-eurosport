@@ -1,6 +1,7 @@
 import { Jersey } from "./jersey";
 import { InfoTip } from "./info-tip";
-import { JERSEY_HELP } from "./jersey-help";
+import { ExpandableStandings } from "./expandable-standings";
+import { JerseyHelp } from "./jersey-help";
 import { rankBy, type Standing } from "@/lib/scoring";
 
 type Key = "monde" | "france" | "total";
@@ -11,8 +12,6 @@ function ranked(standings: Standing[], k: Key) {
 
 export function YellowJersey({ standings, meId, published }: { standings: Standing[]; meId: number; published: boolean }) {
   const rows = ranked(standings, "total");
-  const top = published ? rows.slice(0, 3) : [];
-  const order = [top[1], top[0], top[2]];
   return (
     <section className="game theme-yellow">
       <div className="art">
@@ -20,28 +19,12 @@ export function YellowJersey({ standings, meId, published }: { standings: Standi
           <div>
             <div className="kicker">Total Monde + France</div>
             <h2 style={{ fontSize: "2.6rem" }}>
-              Maillot Jaune <InfoTip label="Le maillot jaune">{JERSEY_HELP.total}</InfoTip>
+              Maillot Jaune <InfoTip label="Le maillot jaune" kicker="Les maillots" title="Maillot jaune"><JerseyHelp k="total" /></InfoTip>
             </h2>
           </div>
           <span className="float"><Jersey variant="yellow" size={76} tilt={8} number={1} /></span>
         </div>
-        {published && top.length > 0 && (
-          <div className="podium">
-            {order.map((r, i) =>
-              r ? (
-                <div key={r.row.userId} className={`step p${r.rank <= 3 ? r.rank : 3}`}>
-                  {r.rank === 1 && <div style={{ fontSize: "1.6rem" }}>👑</div>}
-                  <div className="name">{r.row.name}</div>
-                  <div className="block">{r.rank}</div>
-                  <div className="podium-pts">{r.row.total} pts</div>
-                </div>
-              ) : (
-                <div key={`empty-${i}`} />
-              )
-            )}
-          </div>
-        )}
-        <StandingsList rows={published ? rows.slice(3) : rows} k="total" meId={meId} published={published} />
+        <StandingsList rows={rows} k="total" meId={meId} published={published} />
       </div>
     </section>
   );
@@ -61,7 +44,7 @@ export function JerseyCard(props: {
             <div className="kicker">{props.sub}</div>
             <h2 style={{ fontSize: "2.1rem" }}>
               {props.title}{" "}
-              <InfoTip label={props.title}>{props.k === "monde" ? JERSEY_HELP.monde : JERSEY_HELP.france}</InfoTip>
+              <InfoTip label={props.title} kicker="Les maillots" title={props.title}><JerseyHelp k={props.k === "monde" ? "monde" : "france"} /></InfoTip>
             </h2>
           </div>
           <Jersey variant={props.variant} size={58} tilt={-8} />
@@ -77,14 +60,10 @@ function StandingsList({
 }: { rows: { rank: number; row: Standing }[]; k: Key; meId: number; published: boolean }) {
   if (rows.length === 0 && !published) return <p className="muted" style={{ marginTop: 12 }}>Personne n&apos;a envoyé ses pronos.</p>;
   return (
-    <ol className="standings" style={{ marginTop: 10 }}>
-      {rows.map(({ rank, row }) => (
-        <li key={row.userId} className={row.userId === meId ? "me" : ""}>
-          <span className={`medal ${published && rank <= 3 ? `m${rank}` : ""}`}>{published ? rank : "–"}</span>
-          <span className="who">{row.name}</span>
-          {published && <span className="score">{row[k]}<small>pts</small></span>}
-        </li>
-      ))}
-    </ol>
+    <ExpandableStandings
+      meId={meId}
+      published={published}
+      rows={rows.map(({ rank, row }) => ({ rank, id: row.userId, name: row.name, pts: row[k] }))}
+    />
   );
 }

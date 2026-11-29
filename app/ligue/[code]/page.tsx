@@ -55,7 +55,7 @@ export default async function LeaguePage({
             <div>
               <div className="kicker">
                 Ligue privée · saison {season}{" "}
-                <InfoTip label="Comment ça marche">
+                <InfoTip label="Comment ça marche" kicker="Comment ça marche" title="Les 3 maillots">
                   <JerseysHelp />
                 </InfoTip>
               </div>

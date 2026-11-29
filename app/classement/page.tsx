@@ -36,7 +36,7 @@ export default async function ClassementGeneral({ searchParams }: { searchParams
         <div>
           <div className="kicker">
             {league ? "Ligue" : "Toutes les ligues"} · saison {season}{" "}
-            <InfoTip label="Comment ça marche">
+            <InfoTip label="Comment ça marche" kicker="Comment ça marche" title="Les 3 maillots">
               <JerseysHelp />
             </InfoTip>
           </div>
