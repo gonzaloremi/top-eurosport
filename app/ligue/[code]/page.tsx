@@ -10,6 +10,8 @@ import { leaveLeague } from "../../actions";
 import { ConfirmButton, CopyButton } from "../../components/forms";
 import { Jersey } from "../../components/jersey";
 import { JerseyCard, YellowJersey } from "../../components/standings";
+import { InfoTip } from "../../components/info-tip";
+import { JerseysHelp } from "../../components/jersey-help";
 import { LEAGUE_HISTORY } from "@/lib/league-history";
 
 
@@ -51,7 +53,12 @@ export default async function LeaguePage({
         <div className="art" style={{ minHeight: 0 }}>
           <div className="row" style={{ justifyContent: "space-between", alignItems: "flex-start", gap: 18 }}>
             <div>
-              <div className="kicker">Ligue privée · saison {season}</div>
+              <div className="kicker">
+                Ligue privée · saison {season}{" "}
+                <InfoTip label="Comment ça marche">
+                  <JerseysHelp />
+                </InfoTip>
+              </div>
               <h1 style={{ marginTop: 6 }}>{league.name}</h1>
               <p className="muted" style={{ marginTop: 8 }}>
                 {members.length} joueur{members.length > 1 ? "s" : ""} · {submitted} prono{submitted > 1 ? "s" : ""} envoyé{submitted > 1 ? "s" : ""}

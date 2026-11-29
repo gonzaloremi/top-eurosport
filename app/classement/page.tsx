@@ -4,6 +4,8 @@ import { sql, ensureSchema } from "@/lib/db";
 import { computeStandings, getMembers, getMyLeagues, hasResults } from "@/lib/data";
 import { currentSeason, isLocked, timeLeft } from "@/lib/season";
 import { JerseyCard, YellowJersey } from "../components/standings";
+import { InfoTip } from "../components/info-tip";
+import { JerseysHelp } from "../components/jersey-help";
 
 /** Classement général : tous les joueurs, toutes ligues confondues. */
 export default async function ClassementGeneral({ searchParams }: { searchParams: Promise<{ saison?: string; ligue?: string }> }) {
@@ -32,8 +34,13 @@ export default async function ClassementGeneral({ searchParams }: { searchParams
     <>
       <div className="section-title" style={{ marginTop: 6, flexWrap: "wrap" }}>
         <div>
-          <div className="kicker">{league ? "Ligue" : "Toutes les ligues"} · saison {season}</div>
-          <h1>{league ? league.name : "Classement général"}</h1>
+          <div className="kicker">
+            {league ? "Ligue" : "Toutes les ligues"} · saison {season}{" "}
+            <InfoTip label="Comment ça marche">
+              <JerseysHelp />
+            </InfoTip>
+          </div>
+          <h1>{league ? league.name : "Tous les joueurs"}</h1>
         </div>
         {seasons.length > 1 && (
           <nav className="season-switch">
@@ -48,7 +55,7 @@ export default async function ClassementGeneral({ searchParams }: { searchParams
 
       <nav className="scope-switch" aria-label="Périmètre du classement">
         <Link href={`/classement${season !== now ? `?saison=${season}` : ""}`} className={!league ? "active" : ""}>
-          🌍 Général
+          🌍 Tous les joueurs
         </Link>
         {myLeagues.map((l) => (
           <Link
@@ -68,7 +75,7 @@ export default async function ClassementGeneral({ searchParams }: { searchParams
           <p className="muted" style={{ marginTop: 6 }}>
             {players.length} joueur{players.length > 1 ? "s" : ""} inscrit{players.length > 1 ? "s" : ""} ·{" "}
             {submitted.length} prono{submitted.length > 1 ? "s" : ""} envoyé{submitted.length > 1 ? "s" : ""}. Le classement
-            général s&apos;affichera après la clôture, avec les tops officiels.
+            s&apos;affichera après la clôture, avec les tops officiels.
           </p>
           <Link href="/pronos" className="btn blue" style={{ marginTop: 14 }}>
             Mes pronos

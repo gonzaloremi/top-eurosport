@@ -1,4 +1,6 @@
 import { Jersey } from "./jersey";
+import { InfoTip } from "./info-tip";
+import { JERSEY_HELP } from "./jersey-help";
 import { rankBy, type Standing } from "@/lib/scoring";
 
 type Key = "monde" | "france" | "total";
@@ -16,8 +18,10 @@ export function YellowJersey({ standings, meId, published }: { standings: Standi
       <div className="art">
         <div className="row" style={{ justifyContent: "space-between", alignItems: "flex-start" }}>
           <div>
-            <div className="kicker">Classement général</div>
-            <h2 style={{ fontSize: "2.6rem" }}>Maillot Jaune</h2>
+            <div className="kicker">Total Monde + France</div>
+            <h2 style={{ fontSize: "2.6rem" }}>
+              Maillot Jaune <InfoTip label="Le maillot jaune">{JERSEY_HELP.total}</InfoTip>
+            </h2>
           </div>
           <span className="float"><Jersey variant="yellow" size={76} tilt={8} number={1} /></span>
         </div>
@@ -55,7 +59,10 @@ export function JerseyCard(props: {
         <div className="row" style={{ justifyContent: "space-between", alignItems: "flex-start" }}>
           <div>
             <div className="kicker">{props.sub}</div>
-            <h2 style={{ fontSize: "2.1rem" }}>{props.title}</h2>
+            <h2 style={{ fontSize: "2.1rem" }}>
+              {props.title}{" "}
+              <InfoTip label={props.title}>{props.k === "monde" ? JERSEY_HELP.monde : JERSEY_HELP.france}</InfoTip>
+            </h2>
           </div>
           <Jersey variant={props.variant} size={58} tilt={-8} />
         </div>

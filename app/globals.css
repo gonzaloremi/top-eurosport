@@ -625,3 +625,37 @@ footer .credits { width: 100%; font-size: 0.78rem; opacity: 0.75; }
   overflow: hidden; text-overflow: ellipsis;
 }
 .scope-switch a.active { background: var(--ink); color: var(--page); border-color: var(--ink); }
+
+/* ============ Bulles d'aide ============ */
+.info-tip { position: relative; display: inline-block; vertical-align: middle; text-transform: none; letter-spacing: 0; }
+.info-btn {
+  width: 20px; height: 20px; border-radius: 50%; border: 1.5px solid currentColor; background: transparent; color: inherit;
+  font: 800 12px/1 Georgia, "Times New Roman", serif; font-style: italic; cursor: pointer; opacity: 0.6; padding: 0;
+  display: inline-grid; place-items: center; vertical-align: 0.15em;
+}
+h2 .info-btn { width: 22px; height: 22px; font-size: 13px; vertical-align: 0.35em; }
+.info-btn:hover, .info-btn[aria-expanded="true"] { opacity: 1; }
+.info-pop {
+  position: absolute; z-index: 60; top: calc(100% + 8px); left: -8px; width: min(290px, 78vw);
+  display: flex; flex-direction: column; gap: 6px; padding: 12px 14px; border-radius: 14px;
+  background: var(--surface); color: var(--ink); border: 1px solid var(--stroke-strong);
+  box-shadow: 0 16px 40px -10px rgba(0,0,0,0.35);
+  font: 500 0.85rem/1.4 var(--body); text-align: left; white-space: normal;
+}
+.info-pop.right { left: auto; right: -8px; }
+.info-pop strong { font-weight: 800; }
+.info-pop .muted-pop { color: var(--muted); font-size: 0.78rem; }
+.game:has(.info-pop) { overflow: visible; z-index: 5; position: relative; }
+.game:has(.info-pop) > .rainbow-band { border-radius: calc(var(--r) - 2px) calc(var(--r) - 2px) 0 0; }
+
+/* Respiration surtitre / titre (accents des majuscules compris) */
+.kicker { display: block; margin-bottom: 8px; line-height: 1.3; }
+h1 { line-height: 1.04; padding-top: 0.06em; }
+h2 { line-height: 1.06; padding-top: 0.05em; }
+.kicker + h1, .kicker + h2 { margin-top: 0 !important; }
+@media (max-width: 640px) {
+  .info-pop, .info-pop.right {
+    position: fixed; left: 16px; right: 16px; top: auto; bottom: calc(20px + env(safe-area-inset-bottom));
+    width: auto; font-size: 0.92rem; padding: 16px 18px; box-shadow: 0 -4px 40px rgba(0,0,0,0.35);
+  }
+}

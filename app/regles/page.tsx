@@ -43,7 +43,7 @@ export default function Regles() {
             </li>
             <li>
               <Jersey variant="yellow" size={26} />{" "}
-              <strong>Jaune</strong> — classement général (60 pts max).
+              <strong>Jaune</strong> — total Monde + France (60 pts max), le classement principal.
             </li>
           </ul>
         </li>
