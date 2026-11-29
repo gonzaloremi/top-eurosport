@@ -594,3 +594,15 @@ footer .credits { width: 100%; font-size: 0.78rem; opacity: 0.75; }
 .pick.reserve-first { box-shadow: none; }
 .medal.res { opacity: 0.45; font-size: 1rem; }
 .reserve-note { margin: 12px 0 0; font-size: 0.8rem; opacity: 0.65; }
+
+/* Brouillon replié */
+.pick.draft-hidden { display: none; }
+.draft-toggle {
+  margin-top: 12px; width: 100%; display: flex; flex-direction: column; align-items: center; gap: 2px;
+  background: transparent; border: 1.5px dashed currentColor; border-radius: 12px; padding: 10px;
+  color: inherit; opacity: 0.7; font: 800 0.88rem var(--body); cursor: pointer;
+}
+.draft-toggle:hover { opacity: 1; }
+.draft-toggle span { font-weight: 600; font-size: 0.74rem; opacity: 0.8; }
+.pick.reserve-first::before { display: none; }
+.pick.reserve-first { margin-top: 6px; }

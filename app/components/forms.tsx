@@ -103,6 +103,11 @@ export function Top10Form({
 }) {
   const [state, formAction] = useActionState(action, undefined);
   const [values, setValues] = useState(initial);
+  // Brouillon (cases 11-15) : replié par défaut, ouvert s'il contient déjà des noms
+  const [draftOpen, setDraftOpen] = useState<Record<"monde" | "france", boolean>>({
+    monde: initial.monde.slice(10).some((v) => v.name),
+    france: initial.france.slice(10).some((v) => v.name),
+  });
   const formRef = useRef<HTMLFormElement>(null);
 
   // ----- Enregistrement automatique -----
@@ -174,7 +179,8 @@ export function Top10Form({
     const rows = Array.from(listRefs.current[cat]?.children ?? []) as HTMLElement[];
     const step = rows.length > 1 ? rows[1].offsetTop - rows[0].offsetTop : 58;
     lastY.current = e.clientY;
-    setDrag({ cat, from: index, over: index, startY: e.clientY + window.scrollY, dy: 0, step, count: rows.length });
+    const count = draftOpen[cat] ? rows.length : Math.min(rows.length, 10);
+    setDrag({ cat, from: index, over: index, startY: e.clientY + window.scrollY, dy: 0, step, count });
     if (navigator.vibrate) navigator.vibrate(12);
     scrollTimer.current = setInterval(() => {
       const y = lastY.current;
@@ -261,10 +267,13 @@ export function Top10Form({
                   ref={(el) => { listRefs.current[c.key] = el; }}
                 >
                   {values[c.key].map((v, i) => (
-                    <li className={`pick ${i >= 10 ? "reserve" : ""} ${i === 10 ? "reserve-first" : ""}`} key={i}>
+                    <li
+                      className={`pick ${i >= 10 ? "reserve" : ""} ${i === 10 ? "reserve-first" : ""} ${i >= 10 && !draftOpen[c.key] ? "draft-hidden" : ""}`}
+                      key={i}
+                    >
                       <span
                         className={`medal ${i < 3 ? `m${i + 1}` : ""} ${i >= 10 ? "res" : ""} ${drag?.cat === c.key && drag.over === i ? "target" : ""}`}
-                        title={i >= 10 ? "Réserve : ne compte pas" : undefined}
+                        title={i >= 10 ? "Brouillon : ne compte pas" : undefined}
                       >
                         {i + 1}
                       </span>
@@ -295,8 +304,8 @@ export function Top10Form({
                           franceOnly={c.key === "france"}
                           takenIds={v.id ? new Set([...taken].filter((x) => x !== v.id)) : taken}
                           disabled={disabled}
-                          placeholder={i === 0 ? "Tape un nom…" : i >= 10 ? "Réserve" : `${i + 1}e`}
-                          label={i >= 10 ? `${c.title} · réserve (ne compte pas)` : `${c.title} · ${i + 1}${i === 0 ? "re" : "e"} place`}
+                          placeholder={i === 0 ? "Tape un nom…" : i >= 10 ? "Brouillon" : `${i + 1}e`}
+                          label={i >= 10 ? `${c.title} · brouillon (ne compte pas)` : `${c.title} · ${i + 1}${i === 0 ? "re" : "e"} place`}
                           onPropose={proposeAndRemember}
                           onChange={(nv) =>
                             setValues((prev) => {
@@ -310,8 +319,16 @@ export function Top10Form({
                     </li>
                   ))}
                 </ol>
-                {values[c.key].length > 10 && (
-                  <p className="reserve-note">11 à 15 : ta réserve pour trier. Elle ne compte pas et reste secrète.</p>
+                {values[c.key].length > 10 && !disabled && (
+                  <button
+                    type="button"
+                    className="draft-toggle"
+                    aria-expanded={draftOpen[c.key]}
+                    onClick={() => setDraftOpen((o) => ({ ...o, [c.key]: !o[c.key] }))}
+                  >
+                    {draftOpen[c.key] ? "▴ Replier le brouillon" : "▾ Brouillon : 5 cases pour trier"}
+                    {draftOpen[c.key] && <span>ne compte pas, reste secret</span>}
+                  </button>
                 )}
               </div>
             </section>
