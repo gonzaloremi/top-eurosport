@@ -8,6 +8,7 @@ import type { Db } from "./db";
  */
 export async function setupAnalytics(sql: Db) {
   await sql`CREATE SCHEMA IF NOT EXISTS analytics`;
+  await sql`DROP VIEW IF EXISTS analytics.submissions`;
   await sql.unsafe(`
     CREATE OR REPLACE VIEW analytics.players AS
       SELECT u.id AS player_id, u.display_name AS player, u.is_admin, u.created_at,
@@ -33,7 +34,8 @@ export async function setupAnalytics(sql: Db) {
              p.athlete_id, p.athlete, a.sport, a.country, p.updated_at
       FROM predictions p JOIN users u ON u.id = p.user_id LEFT JOIN athletes a ON a.id = p.athlete_id
       -- les pronos restent secrets jusqu'à la clôture (15 décembre 23:59, heure de Paris)
-      WHERE now() >= make_timestamptz(p.season, 12, 16, 0, 0, 0, 'Europe/Paris');
+      WHERE now() >= make_timestamptz(p.season, 12, 16, 0, 0, 0, 'Europe/Paris')
+        AND p.position <= 10; -- la réserve (11-15) reste privée
 
     CREATE OR REPLACE VIEW analytics.results AS
       SELECT r.season, r.category, r.position, r.athlete_id, r.athlete, a.sport, a.country
@@ -59,9 +61,10 @@ export async function setupAnalytics(sql: Db) {
 
     CREATE OR REPLACE VIEW analytics.submissions AS
       SELECT u.id AS player_id, u.display_name AS player, s.season,
-             count(p.position)::int AS picks,
-             count(p.position) FILTER (WHERE p.category = 'monde')::int AS monde,
-             count(p.position) FILTER (WHERE p.category = 'france')::int AS france,
+             count(p.position) FILTER (WHERE p.position <= 10)::int AS picks,
+             count(p.position) FILTER (WHERE p.category = 'monde' AND p.position <= 10)::int AS monde,
+             count(p.position) FILTER (WHERE p.category = 'france' AND p.position <= 10)::int AS france,
+             count(p.position) FILTER (WHERE p.position > 10)::int AS reserve,
              count(p.position) FILTER (WHERE p.athlete_id IS NULL)::int AS unresolved,
              max(p.updated_at) AS last_update
       FROM users u
@@ -120,5 +123,5 @@ export const ANALYTICS_DOC = {
   predictions: "player_id, player, season, category ('monde'|'france'), position (1-10), athlete_id, athlete, sport, country, updated_at",
   results: "season, category, position, athlete_id, athlete, sport, country",
   prediction_points: "player_id, player, season, category, position, athlete_id, athlete, points (3 exact / 1 in top 10 / 0)",
-  submissions: "player_id, player, season, picks (0-20), monde, france, unresolved (saisie libre non rattachée), last_update",
+  submissions: "player_id, player, season, picks (0-20, top 10 only), monde, france, reserve, unresolved (saisie libre non rattachée), last_update",
 };

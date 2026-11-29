@@ -1,6 +1,6 @@
 import { requireUser } from "@/lib/auth";
 import { getCatalogLite, getPredictions, emptySlots } from "@/lib/data";
-import { currentSeason, isLocked, timeLeft } from "@/lib/season";
+import { PRONO_SLOTS, currentSeason, isLocked, timeLeft } from "@/lib/season";
 import { proposeAthlete, savePredictions } from "../actions";
 import { Top10Form } from "../components/forms";
 
@@ -9,7 +9,7 @@ export default async function Pronos() {
   const season = currentSeason();
   const locked = isLocked(season);
   const [preds, catalogue] = await Promise.all([getPredictions([user.id], season), getCatalogLite(user)]);
-  const mine = preds.get(user.id) ?? emptySlots();
+  const mine = preds.get(user.id) ?? emptySlots(PRONO_SLOTS);
 
   return (
     <>

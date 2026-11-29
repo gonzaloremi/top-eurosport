@@ -1,4 +1,8 @@
 export type Category = "monde" | "france";
+/** Places qui comptent pour les points, et cases de réserve (tri perso, jamais comptées). */
+export const TOP = 10;
+export const RESERVE = 5;
+export const PRONO_SLOTS = TOP + RESERVE;
 export const CATEGORIES: Category[] = ["monde", "france"];
 export const CATEGORY_LABEL: Record<Category, string> = {
   monde: "Top 10 Monde",

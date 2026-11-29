@@ -583,3 +583,14 @@ html, body { overflow-x: clip; max-width: 100%; }
   body.picker-open { overflow: hidden; }
 }
 footer .credits { width: 100%; font-size: 0.78rem; opacity: 0.75; }
+
+/* ============ Réserve (places 11-15, ne comptent pas) ============ */
+.pick.reserve .tile { opacity: 0.55; transition: opacity 0.15s, transform 0.18s cubic-bezier(.2,.8,.3,1); }
+.pick.reserve .tile:hover, .pick.reserve .tile:focus-within, .pick.reserve .tile.lifted { opacity: 1; }
+.pick.reserve-first { box-shadow: 0 -5px 0 -3px var(--bg, transparent), 0 -6px 0 -4px currentColor; }
+.pick.reserve-first::before {
+  content: ""; position: absolute; left: 0; right: 0; top: -4px; border-top: 1.5px dashed currentColor; opacity: 0.3;
+}
+.pick.reserve-first { box-shadow: none; }
+.medal.res { opacity: 0.45; font-size: 1rem; }
+.reserve-note { margin: 12px 0 0; font-size: 0.8rem; opacity: 0.65; }

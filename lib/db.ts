@@ -50,7 +50,7 @@ async function createSchema(sql: Db) {
       user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
       season INT NOT NULL,
       category TEXT NOT NULL CHECK (category IN ('monde','france')),
-      position INT NOT NULL CHECK (position BETWEEN 1 AND 10),
+      position INT NOT NULL CHECK (position BETWEEN 1 AND 15),
       athlete TEXT NOT NULL,
       updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
       PRIMARY KEY (user_id, season, category, position)
@@ -89,6 +89,13 @@ async function createSchema(sql: Db) {
       created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
       UNIQUE (search_key, sport)
     )`;
+  // Pronos : places 1 à 15 (top 10 + réserve)
+  const [chk] = await sql`SELECT pg_get_constraintdef(oid) AS def FROM pg_constraint
+                          WHERE conrelid = 'predictions'::regclass AND contype = 'c' AND conname = 'predictions_position_check'`;
+  if (chk && /10\)/.test(chk.def)) {
+    await sql.unsafe(`ALTER TABLE predictions DROP CONSTRAINT predictions_position_check`);
+    await sql.unsafe(`ALTER TABLE predictions ADD CONSTRAINT predictions_position_check CHECK (position BETWEEN 1 AND 15)`);
+  }
   // ALTER seulement si nécessaire (un ALTER verrouille la table même quand la colonne existe)
   for (const table of ["predictions", "results"]) {
     const [col] = await sql`SELECT 1 FROM information_schema.columns
@@ -103,7 +110,7 @@ async function createSchema(sql: Db) {
     )`;
 }
 
-const BOOT_REV = "4"; // à incrémenter quand le schéma ou la logique d'initialisation change
+const BOOT_REV = "5"; // à incrémenter quand le schéma ou la logique d'initialisation change
 
 /**
  * Initialise la base au premier accès de chaque instance serveur (idempotent).

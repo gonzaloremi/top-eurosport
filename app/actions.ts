@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { sql, ensureSchema } from "@/lib/db";
 import { createSession, destroySession, requireUser, requireAdmin } from "@/lib/auth";
-import { CATEGORIES, currentSeason, isLocked, type Category } from "@/lib/season";
+import { CATEGORIES, PRONO_SLOTS, TOP, currentSeason, isLocked, type Category } from "@/lib/season";
 import { normalize, type Lite } from "@/lib/search";
 import { displayName, insertAthlete, mergeAthletes, toLite } from "@/lib/athletes";
 import { safeNext } from "@/lib/safe-next";
@@ -112,8 +112,8 @@ export async function leaveLeague(fd: FormData) {
 
 type SlotIn = { id: number | null; name: string };
 
-async function readSlots(fd: FormData, prefix: string): Promise<SlotIn[] | string> {
-  const raw = Array.from({ length: 10 }, (_, i) => str(fd, `${prefix}-${i + 1}`));
+async function readSlots(fd: FormData, prefix: string, n: number): Promise<SlotIn[] | string> {
+  const raw = Array.from({ length: n }, (_, i) => str(fd, `${prefix}-${i + 1}`));
   const ids = raw.map(intId).filter(Boolean);
   const rows = ids.length
     ? await sql`SELECT id, display_name, country FROM athletes WHERE id = ANY(${ids})`
@@ -146,10 +146,10 @@ function checkDuplicates(list: SlotIn[], label: string): string | null {
   return null;
 }
 
-async function readBoth(fd: FormData) {
-  const monde = await readSlots(fd, "monde");
+async function readBoth(fd: FormData, n: number) {
+  const monde = await readSlots(fd, "monde", n);
   if (typeof monde === "string") return monde;
-  const france = await readSlots(fd, "france");
+  const france = await readSlots(fd, "france", n);
   if (typeof france === "string") return france;
   const lists: Record<Category, SlotIn[]> = { monde, france };
   for (const c of CATEGORIES) {
@@ -163,14 +163,14 @@ export async function savePredictions(_: FormState, fd: FormData): Promise<FormS
   const user = await requireUser();
   const season = currentSeason();
   if (isLocked(season)) return { error: "Trop tard ! Les pronostics sont fermés depuis le 15 décembre." };
-  const lists = await readBoth(fd);
+  const lists = await readBoth(fd, PRONO_SLOTS);
   if (typeof lists === "string") return { error: lists };
   await sql.begin(async (tx) => {
     // sérialise deux enregistrements simultanés du même joueur (2 onglets / 2 appareils)
     await tx`SELECT 1 FROM users WHERE id = ${user.id} FOR UPDATE`;
     await tx`DELETE FROM predictions WHERE user_id = ${user.id} AND season = ${season}`;
     for (const c of CATEGORIES)
-      for (let i = 0; i < 10; i++) {
+      for (let i = 0; i < PRONO_SLOTS; i++) {
         const s = lists[c][i];
         if (!s.name) continue;
         await tx`INSERT INTO predictions (user_id, season, category, position, athlete, athlete_id)
@@ -178,8 +178,8 @@ export async function savePredictions(_: FormState, fd: FormData): Promise<FormS
       }
   });
   revalidatePath("/", "layout");
-  const missing = CATEGORIES.reduce((n, c) => n + lists[c].filter((a) => !a.name).length, 0);
-  const vague = CATEGORIES.reduce((n, c) => n + lists[c].filter((a) => a.name && !a.id).length, 0);
+  const missing = CATEGORIES.reduce((n, c) => n + lists[c].slice(0, TOP).filter((a) => !a.name).length, 0);
+  const vague = CATEGORIES.reduce((n, c) => n + lists[c].slice(0, TOP).filter((a) => a.name && !a.id).length, 0);
   return {
     ok: vague
       ? `Enregistré · ${vague} nom(s) à choisir dans la liste`
@@ -218,7 +218,7 @@ export async function saveResults(_: FormState, fd: FormData): Promise<FormState
   await requireAdmin();
   const season = Number(str(fd, "season"));
   if (!Number.isInteger(season) || season < 2000 || season > 2100) return { error: "Saison invalide." };
-  const lists = await readBoth(fd);
+  const lists = await readBoth(fd, TOP);
   if (typeof lists === "string") return { error: lists };
   await sql.begin(async (tx) => {
     await tx`SELECT pg_advisory_xact_lock(727211)`;

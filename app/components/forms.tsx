@@ -156,7 +156,7 @@ export function Top10Form({
     return () => window.removeEventListener("beforeunload", warn);
   }, [autoSave]);
   const [catalogue, setCatalogue] = useState(initialCatalogue);
-  type Drag = { cat: "monde" | "france"; from: number; over: number; startY: number; dy: number; step: number };
+  type Drag = { cat: "monde" | "france"; from: number; over: number; startY: number; dy: number; step: number; count: number };
   const [drag, setDrag] = useState<Drag | null>(null);
   const [settling, setSettling] = useState(false);
   const listRefs = useRef<Record<string, HTMLOListElement | null>>({});
@@ -174,7 +174,7 @@ export function Top10Form({
     const rows = Array.from(listRefs.current[cat]?.children ?? []) as HTMLElement[];
     const step = rows.length > 1 ? rows[1].offsetTop - rows[0].offsetTop : 58;
     lastY.current = e.clientY;
-    setDrag({ cat, from: index, over: index, startY: e.clientY + window.scrollY, dy: 0, step });
+    setDrag({ cat, from: index, over: index, startY: e.clientY + window.scrollY, dy: 0, step, count: rows.length });
     if (navigator.vibrate) navigator.vibrate(12);
     scrollTimer.current = setInterval(() => {
       const y = lastY.current;
@@ -190,8 +190,9 @@ export function Top10Form({
     setDrag((d) => {
       if (!d) return d;
       // la tuile reste dans la liste (entre la 1re et la 10e place)
-      const dy = Math.max(-d.from * d.step - 8, Math.min((9 - d.from) * d.step + 8, clientY + window.scrollY - d.startY));
-      const over = Math.max(0, Math.min(9, d.from + Math.round(dy / d.step)));
+      const last = d.count - 1;
+      const dy = Math.max(-d.from * d.step - 8, Math.min((last - d.from) * d.step + 8, clientY + window.scrollY - d.startY));
+      const over = Math.max(0, Math.min(last, d.from + Math.round(dy / d.step)));
       if (over !== d.over && navigator.vibrate) navigator.vibrate(6);
       return { ...d, dy, over };
     });
@@ -239,7 +240,7 @@ export function Top10Form({
         Object.entries(hidden).map(([k, v]) => <input key={k} type="hidden" name={k} value={v} />)}
       <div className="grid2">
         {cols.map((c) => {
-          const filled = values[c.key].filter((v) => v.name).length;
+          const filled = values[c.key].slice(0, 10).filter((v) => v.name).length;
           const taken = new Set(values[c.key].map((v) => v.id).filter((x): x is number => !!x));
           return (
             <section key={c.key} className={`game ${c.theme} open-overflow`}>
@@ -260,9 +261,10 @@ export function Top10Form({
                   ref={(el) => { listRefs.current[c.key] = el; }}
                 >
                   {values[c.key].map((v, i) => (
-                    <li className="pick" key={i}>
+                    <li className={`pick ${i >= 10 ? "reserve" : ""} ${i === 10 ? "reserve-first" : ""}`} key={i}>
                       <span
-                        className={`medal ${i < 3 ? `m${i + 1}` : ""} ${drag?.cat === c.key && drag.over === i ? "target" : ""}`}
+                        className={`medal ${i < 3 ? `m${i + 1}` : ""} ${i >= 10 ? "res" : ""} ${drag?.cat === c.key && drag.over === i ? "target" : ""}`}
+                        title={i >= 10 ? "Réserve : ne compte pas" : undefined}
                       >
                         {i + 1}
                       </span>
@@ -293,8 +295,8 @@ export function Top10Form({
                           franceOnly={c.key === "france"}
                           takenIds={v.id ? new Set([...taken].filter((x) => x !== v.id)) : taken}
                           disabled={disabled}
-                          placeholder={i === 0 ? "Tape un nom…" : `${i + 1}e`}
-                          label={`${c.title} · ${i + 1}${i === 0 ? "re" : "e"} place`}
+                          placeholder={i === 0 ? "Tape un nom…" : i >= 10 ? "Réserve" : `${i + 1}e`}
+                          label={i >= 10 ? `${c.title} · réserve (ne compte pas)` : `${c.title} · ${i + 1}${i === 0 ? "re" : "e"} place`}
                           onPropose={proposeAndRemember}
                           onChange={(nv) =>
                             setValues((prev) => {
@@ -308,6 +310,9 @@ export function Top10Form({
                     </li>
                   ))}
                 </ol>
+                {values[c.key].length > 10 && (
+                  <p className="reserve-note">11 à 15 : ta réserve pour trier. Elle ne compte pas et reste secrète.</p>
+                )}
               </div>
             </section>
           );

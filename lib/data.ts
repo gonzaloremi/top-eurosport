@@ -1,6 +1,6 @@
 import "server-only";
 import { sql, ensureSchema } from "./db";
-import { CATEGORIES, type Category } from "./season";
+import { CATEGORIES, PRONO_SLOTS, TOP, type Category } from "./season";
 import { scoreCategory, type Standing } from "./scoring";
 import { allAthletes, makeResolver, toLite, type Athlete } from "./athletes";
 import { normalize } from "./search";
@@ -8,8 +8,8 @@ import { normalize } from "./search";
 export type Slot = { id: number | null; name: string };
 export type Slots = Record<Category, Slot[]>;
 
-export function emptySlots(): Slots {
-  const e = () => Array.from({ length: 10 }, () => ({ id: null, name: "" }));
+export function emptySlots(n = TOP): Slots {
+  const e = () => Array.from({ length: n }, () => ({ id: null, name: "" }));
   return { monde: e(), france: e() };
 }
 
@@ -34,7 +34,7 @@ export async function getPredictions(userIds: number[], season: number) {
     SELECT user_id, category, position, athlete, athlete_id FROM predictions
     WHERE season = ${season} AND user_id = ANY(${userIds})`;
   for (const row of rows) {
-    if (!map.has(row.user_id)) map.set(row.user_id, emptySlots());
+    if (!map.has(row.user_id)) map.set(row.user_id, emptySlots(PRONO_SLOTS));
     map.get(row.user_id)![row.category as Category][row.position - 1] = { id: row.athlete_id, name: row.athlete };
   }
   return map;
@@ -86,7 +86,9 @@ export async function computeStandings(members: { id: number; display_name: stri
   const officialKeys = { monde: results.monde.map(key), france: results.france.map(key) };
   const details = new Map<number, Record<Category, ReturnType<typeof scoreCategory>>>();
   const standings: Standing[] = members.map((m) => {
-    const p = preds.get(m.id) ?? emptySlots();
+    // seules les 10 premières places comptent (la réserve reste privée)
+    const all = preds.get(m.id) ?? emptySlots();
+    const p = { monde: all.monde.slice(0, TOP), france: all.france.slice(0, TOP) };
     const score = (c: Category) => {
       const keys = p[c].map(key);
       const res = scoreCategory(keys, officialKeys[c], new Map(), (k) => k);
