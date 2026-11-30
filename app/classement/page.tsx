@@ -26,8 +26,12 @@ export default async function ClassementGeneral({ searchParams }: { searchParams
     : await sql<{ id: number; display_name: string }[]>`SELECT id, display_name FROM users ORDER BY created_at`;
   const q = (extra: Record<string, string>) =>
     `/classement?${new URLSearchParams({ ...(league ? { ligue: league.code } : {}), ...(season !== now ? { saison: String(season) } : {}), ...extra })}`;
-  const { standings, results } = await computeStandings(players, season);
+  const { standings, results, preds } = await computeStandings(players, season);
   const submitted = standings.filter((s) => s.submitted);
+  const complete = players.filter((u) => {
+    const p = preds.get(u.id);
+    return p && p.monde.slice(0, 10).filter((x) => x.name).length + p.france.slice(0, 10).filter((x) => x.name).length === 20;
+  }).length;
   const published = hasResults(results);
 
   return (
@@ -74,7 +78,7 @@ export default async function ClassementGeneral({ searchParams }: { searchParams
           <h2 style={{ fontSize: "2rem" }}>Clôture dans {timeLeft(season)}</h2>
           <p className="muted" style={{ marginTop: 6 }}>
             {players.length} joueur{players.length > 1 ? "s" : ""} inscrit{players.length > 1 ? "s" : ""} ·{" "}
-            {submitted.length} prono{submitted.length > 1 ? "s" : ""} envoyé{submitted.length > 1 ? "s" : ""}. Le classement
+            {complete} prono{complete > 1 ? "s" : ""} complet{complete > 1 ? "s" : ""}. Le classement
             s&apos;affichera après la clôture, avec les tops officiels.
           </p>
           <Link href="/pronos" className="btn blue" style={{ marginTop: 14 }}>
