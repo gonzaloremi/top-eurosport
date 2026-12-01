@@ -421,3 +421,51 @@ export function TokenForm({ action }: { action: (s: FormState) => Promise<FormSt
     </form>
   );
 }
+
+export function PseudoForm({ action, current }: { action: Action; current: string }) {
+  const [state, formAction] = useActionState(action, undefined);
+  return (
+    <form action={formAction} className="stack">
+      <label>
+        Pseudo
+        <input
+          name="name"
+          defaultValue={current}
+          required
+          autoCapitalize="none"
+          autoCorrect="off"
+          spellCheck={false}
+          maxLength={40}
+          onChange={(e) => {
+            e.currentTarget.value = cleanPseudo(e.currentTarget.value, true);
+          }}
+        />
+        <small className="muted">Minuscules, chiffres, _ - . · 2 à 20 caractères</small>
+      </label>
+      <Feedback state={state} />
+      <div>
+        <Submit>Changer mon pseudo</Submit>
+      </div>
+    </form>
+  );
+}
+
+export function PasswordForm({ action }: { action: Action }) {
+  const [state, formAction] = useActionState(action, undefined);
+  return (
+    <form action={formAction} className="stack">
+      <label>
+        Mot de passe actuel
+        <input name="current" type="password" required autoComplete="current-password" />
+      </label>
+      <label>
+        Nouveau mot de passe
+        <input name="password" type="password" required autoComplete="new-password" />
+      </label>
+      <Feedback state={state} />
+      <div>
+        <Submit className="btn ghost">Changer mon mot de passe</Submit>
+      </div>
+    </form>
+  );
+}

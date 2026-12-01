@@ -359,3 +359,32 @@ export async function adminDeleteUser(fd: FormData) {
   revalidatePath("/", "layout");
   redirect("/admin#joueurs");
 }
+
+// ---------- Paramètres du compte ----------
+
+export async function changePseudo(_: FormState, fd: FormData): Promise<FormState> {
+  const user = await requireUser();
+  const name = cleanPseudo(str(fd, "name"));
+  if (!isValidPseudo(name))
+    return { error: "Pseudo : 2 à 20 caractères, minuscules, chiffres, _ - . (ex : jean_dupont)." };
+  if (name === user.username) return { ok: "C'est déjà ton pseudo." };
+  try {
+    await sql`UPDATE users SET username = ${name}, display_name = ${name} WHERE id = ${user.id}`;
+  } catch (e) {
+    if ((e as { code?: string }).code === "23505") return { error: "Ce pseudo est déjà pris." };
+    throw e;
+  }
+  revalidatePath("/", "layout");
+  return { ok: `Pseudo changé : ${name}` };
+}
+
+export async function changePassword(_: FormState, fd: FormData): Promise<FormState> {
+  const user = await requireUser();
+  const current = String(fd.get("current") ?? "");
+  const next = String(fd.get("password") ?? "");
+  if (next.length < 4) return { error: "Nouveau mot de passe trop court (4 caractères minimum)." };
+  const [row] = await sql`SELECT password_hash FROM users WHERE id = ${user.id}`;
+  if (!row || !(await bcrypt.compare(current, row.password_hash))) return { error: "Mot de passe actuel incorrect." };
+  await sql`UPDATE users SET password_hash = ${await bcrypt.hash(next, 10)} WHERE id = ${user.id}`;
+  return { ok: "Mot de passe changé." };
+}

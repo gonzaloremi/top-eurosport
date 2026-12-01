@@ -772,3 +772,5 @@ h2 .info-btn, h2 .info-btn[aria-haspopup] { font-size: 14px; }
   .topbar:has(+ main .login-hero), body:has(.login-hero) .topbar { padding-top: 14px; padding-bottom: 8px; }
   body:has(.login-hero) .wordmark { font-size: 2rem; }
 }
+.admin-entry { display: flex; justify-content: space-between; align-items: center; text-decoration: none; color: inherit; }
+.admin-entry:hover { border-color: var(--stroke-strong); }
