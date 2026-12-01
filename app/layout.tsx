@@ -70,7 +70,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           </span>
           <span className="credits">Idée originale et règles du jeu : Thim Baroudel 🏆</span>
         </footer>
-        <InstallPrompt />
+        <InstallPrompt pseudo={user?.username} />
       </body>
     </html>
   );

@@ -30,11 +30,13 @@ export function AuthForm({
   mode,
   next,
   src,
+  defaultName,
 }: {
   action: Action;
   mode: "login" | "register";
   next: string;
   src?: string;
+  defaultName?: string;
 }) {
   const [state, formAction] = useActionState(action, undefined);
   return (
@@ -51,6 +53,7 @@ export function AuthForm({
           autoCorrect="off"
           spellCheck={false}
           maxLength={40}
+          defaultValue={defaultName}
           placeholder={mode === "register" ? "ex : jean_dupont" : undefined}
           onChange={(e) => {
             if (mode === "register") e.currentTarget.value = cleanPseudo(e.currentTarget.value, true);

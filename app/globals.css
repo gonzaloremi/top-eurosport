@@ -417,8 +417,15 @@ details.player[open] summary::after { content: "▴"; }
 .install-sheet strong { font-family: var(--display); font-weight: 400; text-transform: uppercase; font-size: 1.3rem; letter-spacing: 0.01em; }
 .install-sheet p { margin: 2px 0 0; font-size: 0.9rem; color: var(--night-muted); }
 .install-sheet b { color: #fff; }
-.install-actions { display: flex; gap: 8px; margin-left: auto; }
+.install-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-left: auto; }
+@media (max-width: 520px) { .install-actions { width: 100%; } .install-actions .btn { flex: 1 1 auto; } }
 .install-actions .btn { padding: 8px 14px; }
+.install-sheet.compact { padding: 12px 14px; gap: 10px; }
+.install-sheet.compact img { width: 40px; height: 40px; border-radius: 10px; }
+.install-sheet.compact .grow { min-width: 0; padding-right: 22px; }
+.install-sheet.compact strong { font-size: 1.1rem; }
+.install-sheet.compact p { font-size: 0.82rem; }
+.install-close { position: absolute; top: 6px; right: 10px; background: none; border: 0; color: var(--night-muted); font-size: 1.5rem; line-height: 1; padding: 4px; cursor: pointer; }
 .ios-share { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 6px; background: #fff; color: #1a6cff; font-weight: 900; }
 @keyframes slideup { from { transform: translateY(120%); } to { transform: none; } }
 

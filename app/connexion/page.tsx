@@ -11,12 +11,13 @@ import { Jersey } from "../components/jersey";
 export default async function Connexion({
   searchParams,
 }: {
-  searchParams: Promise<{ mode?: string | string[]; next?: string | string[]; src?: string | string[] }>;
+  searchParams: Promise<{ mode?: string | string[]; next?: string | string[]; src?: string | string[]; u?: string | string[] }>;
 }) {
   const sp = await searchParams;
   const mode = typeof sp.mode === "string" ? sp.mode : undefined;
   const next = safeNext(sp.next);
   const src = typeof sp.src === "string" ? sp.src.slice(0, 30) : undefined;
+  const u = typeof sp.u === "string" ? sp.u.slice(0, 40) : undefined;
   if (await getUser()) redirect(next);
   await ensureSchema();
   const [{ n }] = await sql`SELECT count(*)::int AS n FROM users`;
@@ -63,7 +64,7 @@ export default async function Connexion({
         {isRegister ? (
           <AuthForm key="r" action={register} mode="register" next={next} src={src} />
         ) : (
-          <AuthForm key="l" action={login} mode="login" next={next} />
+          <AuthForm key="l" action={login} mode="login" next={next} defaultName={u} />
         )}
       </section>
     </div>
