@@ -19,7 +19,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
     sql<{ id: number; display_name: string; is_admin: boolean; picks: number; leagues: { id: number; name: string; code: string }[] }[]>`
       SELECT u.id, u.display_name, u.is_admin,
              (SELECT count(*)::int FROM predictions p WHERE p.user_id = u.id
-                AND p.season = ${now}) AS picks,
+                AND p.season = ${now} AND p.position <= 10) AS picks,
              COALESCE((SELECT json_agg(json_build_object('id', l.id, 'name', l.name, 'code', l.code) ORDER BY l.name)
                        FROM league_members m JOIN leagues l ON l.id = m.league_id WHERE m.user_id = u.id), '[]') AS leagues
       FROM users u ORDER BY u.created_at`,
@@ -157,7 +157,10 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
       </section>
 
       <section className="card" id="joueurs">
-        <div className="kicker">{users.length} comptes</div>
+        <div className="kicker">
+          {users.length} comptes · {users.filter((u) => u.picks > 0).length} activés ·{" "}
+          {users.filter((u) => u.picks === 20).length} complets
+        </div>
         <h2 style={{ marginBottom: 10 }}>Joueurs</h2>
         <ul className="list-plain">
           {users.map((u) => (

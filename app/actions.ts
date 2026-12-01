@@ -93,6 +93,11 @@ export async function joinLeague(_: FormState, fd: FormData): Promise<FormState>
   if (!league) return { error: `Aucune ligue avec le code ${code}.` };
   await sql`INSERT INTO league_members (league_id, user_id) VALUES (${league.id}, ${user.id})
             ON CONFLICT DO NOTHING`;
+  // Pronos pas encore complets (ex. nouvel inscrit) : on l'emmène directement les faire
+  const season = currentSeason();
+  const [{ n }] = await sql`SELECT count(*)::int AS n FROM predictions
+                            WHERE user_id = ${user.id} AND season = ${season} AND position <= ${TOP}`;
+  if (!isLocked(season) && n < 20) redirect(`/pronos?bienvenue=${code}`);
   redirect(`/ligue/${code}`);
 }
 
