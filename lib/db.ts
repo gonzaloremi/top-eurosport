@@ -113,7 +113,7 @@ async function createSchema(sql: Db) {
     )`;
 }
 
-const BOOT_REV = "6"; // à incrémenter quand le schéma ou la logique d'initialisation change
+const BOOT_REV = "7"; // à incrémenter quand le schéma ou la logique d'initialisation change
 
 /**
  * Initialise la base au premier accès de chaque instance serveur (idempotent).
@@ -147,6 +147,8 @@ async function boot() {
     const [r] = await db`SELECT value FROM settings WHERE key = 'boot_version'`;
     if (r?.value === version) return; // une autre instance vient de le faire
     await syncCatalog(db);
+    const { migratePseudos } = await import("./pseudo-migrate");
+    await migratePseudos(db);
     await seedHistory(db);
     try {
       await tx.savepoint(async (sp) => {

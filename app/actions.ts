@@ -9,25 +9,24 @@ import { CATEGORIES, PRONO_SLOTS, TOP, currentSeason, isLocked, type Category } 
 import { normalize, type Lite } from "@/lib/search";
 import { displayName, insertAthlete, mergeAthletes, toLite } from "@/lib/athletes";
 import { safeNext } from "@/lib/safe-next";
+import { cleanPseudo, isValidPseudo } from "@/lib/pseudo";
 
 export type FormState = { error?: string; ok?: string } | undefined;
 
 const str = (fd: FormData, k: string) => String(fd.get(k) ?? "").trim();
 /** Identifiant entier positif valide pour Postgres (sinon 0). */
 const intId = (v: string) => (/^\d{1,9}$/.test(v) ? Number(v) : 0);
-/** Pseudo : forme Unicode canonique, sans caractères invisibles. */
-const cleanName = (v: string) => v.normalize("NFC").replace(/[\u0000-\u001f\u007f\u200b-\u200f\u2028-\u202f\u2060\ufeff]/g, "").replace(/\s+/g, " ").trim();
 
 // ---------- Comptes ----------
 
 export async function register(_: FormState, fd: FormData): Promise<FormState> {
   await ensureSchema();
-  const displayName = cleanName(str(fd, "name"));
-  const username = displayName.toLowerCase();
+  const displayName = cleanPseudo(str(fd, "name"));
+  const username = displayName;
   const password = String(fd.get("password") ?? "");
   const next = safeNext(str(fd, "next"));
-  if (displayName.length < 2 || displayName.length > 30)
-    return { error: "Le pseudo doit faire entre 2 et 30 caractères." };
+  if (!isValidPseudo(displayName))
+    return { error: "Pseudo : 2 à 20 caractères, minuscules, chiffres, _ - . (ex : jean_dupont)." };
   if (password.length < 4) return { error: "Mot de passe trop court (4 caractères minimum)." };
   const [exists] = await sql`SELECT 1 FROM users WHERE username = ${username}`;
   if (exists) return { error: "Ce pseudo est déjà pris." };
@@ -50,7 +49,7 @@ export async function register(_: FormState, fd: FormData): Promise<FormState> {
 
 export async function login(_: FormState, fd: FormData): Promise<FormState> {
   await ensureSchema();
-  const username = cleanName(str(fd, "name")).toLowerCase();
+  const username = cleanPseudo(str(fd, "name"));
   const password = String(fd.get("password") ?? "");
   const next = safeNext(str(fd, "next"));
   const [user] = await sql`SELECT id, password_hash FROM users WHERE username = ${username}`;

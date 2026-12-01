@@ -4,6 +4,7 @@ import { useActionState, useEffect, useRef, useState } from "react";
 import { useFormStatus } from "react-dom";
 import type { FormState, ProposeResult } from "@/app/actions";
 import type { Lite } from "@/lib/search";
+import { cleanPseudo } from "@/lib/pseudo";
 import { AthletePicker, type PickValue } from "./athlete-picker";
 import { Jersey } from "./jersey";
 
@@ -42,7 +43,20 @@ export function AuthForm({
       {src && <input type="hidden" name="src" value={src} />}
       <label>
         Pseudo
-        <input name="name" required autoComplete="username" autoCapitalize="words" maxLength={30} />
+        <input
+          name="name"
+          required
+          autoComplete="username"
+          autoCapitalize="none"
+          autoCorrect="off"
+          spellCheck={false}
+          maxLength={40}
+          placeholder={mode === "register" ? "ex : jean_dupont" : undefined}
+          onChange={(e) => {
+            if (mode === "register") e.currentTarget.value = cleanPseudo(e.currentTarget.value, true);
+          }}
+        />
+        {mode === "register" && <small className="muted">Minuscules, chiffres, _ - . · 2 à 20 caractères</small>}
       </label>
       <label>
         Mot de passe
