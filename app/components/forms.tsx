@@ -28,15 +28,18 @@ export function AuthForm({
   action,
   mode,
   next,
+  src,
 }: {
   action: Action;
   mode: "login" | "register";
   next: string;
+  src?: string;
 }) {
   const [state, formAction] = useActionState(action, undefined);
   return (
     <form action={formAction} className="stack">
       <input type="hidden" name="next" value={next} />
+      {src && <input type="hidden" name="src" value={src} />}
       <label>
         Pseudo
         <input name="name" required autoComplete="username" autoCapitalize="words" maxLength={30} />

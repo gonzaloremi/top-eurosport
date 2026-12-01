@@ -2,6 +2,8 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getUser } from "@/lib/auth";
 import { safeNext } from "@/lib/safe-next";
+import { sql, ensureSchema } from "@/lib/db";
+import { currentSeason, timeLeft } from "@/lib/season";
 import { login, register } from "../actions";
 import { AuthForm } from "../components/forms";
 import { Jersey } from "../components/jersey";
@@ -9,19 +11,22 @@ import { Jersey } from "../components/jersey";
 export default async function Connexion({
   searchParams,
 }: {
-  searchParams: Promise<{ mode?: string | string[]; next?: string | string[] }>;
+  searchParams: Promise<{ mode?: string | string[]; next?: string | string[]; src?: string | string[] }>;
 }) {
   const sp = await searchParams;
   const mode = typeof sp.mode === "string" ? sp.mode : undefined;
   const next = safeNext(sp.next);
+  const src = typeof sp.src === "string" ? sp.src.slice(0, 30) : undefined;
   if (await getUser()) redirect(next);
+  await ensureSchema();
+  const [{ n }] = await sql`SELECT count(*)::int AS n FROM users`;
   const isRegister = mode === "inscription";
   const q = (m?: string) =>
-    `/connexion?${new URLSearchParams({ ...(m ? { mode: m } : {}), ...(next !== "/" ? { next } : {}) })}`;
+    `/connexion?${new URLSearchParams({ ...(m ? { mode: m } : {}), ...(next !== "/" ? { next } : {}), ...(src ? { src } : {}) })}`;
   return (
     <div className="hero-grid" style={{ alignItems: "start" }}>
-      <section className="game theme-night dots">
-        <div className="art" style={{ minHeight: 360, paddingBottom: 30 }}>
+      <section className="game theme-night dots login-hero">
+        <div className="art login-art" style={{ minHeight: 360, paddingBottom: 30 }}>
           <div className="kicker">Le jeu de fin d&apos;année</div>
           <h1 style={{ fontSize: "clamp(2.6rem, 7vw, 4.4rem)", marginTop: 8, maxWidth: "11ch" }}>
             Devine le <span className="nowrap" style={{ color: "var(--yellow)" }}>top 10</span> Eurosport de l&apos;année
@@ -29,7 +34,10 @@ export default async function Connexion({
           <p className="muted" style={{ marginTop: 14, maxWidth: "38ch" }}>
             Classe les 10 sportifs Monde et France de l&apos;année. Verdict Eurosport fin décembre.
           </p>
-          <div className="row" style={{ marginTop: 26, gap: 4, alignItems: "flex-end" }}>
+          <p className="muted small" style={{ marginTop: 8 }}>
+            {n > 1 ? `${n} joueurs déjà inscrits · ` : ""}clôture dans {timeLeft(currentSeason())}
+          </p>
+          <div className="row login-jerseys" style={{ marginTop: 26, gap: 4, alignItems: "flex-end" }}>
             <span className="float"><Jersey variant="rainbow" size={84} tilt={-10} number="M" /></span>
             <span className="float d2"><Jersey variant="yellow" size={104} number="1" /></span>
             <span className="float d3"><Jersey variant="blue" size={84} tilt={10} number="F" /></span>
@@ -53,7 +61,7 @@ export default async function Connexion({
           </Link>
         </div>
         {isRegister ? (
-          <AuthForm key="r" action={register} mode="register" next={next} />
+          <AuthForm key="r" action={register} mode="register" next={next} src={src} />
         ) : (
           <AuthForm key="l" action={login} mode="login" next={next} />
         )}

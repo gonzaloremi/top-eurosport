@@ -96,6 +96,9 @@ async function createSchema(sql: Db) {
     await sql.unsafe(`ALTER TABLE predictions DROP CONSTRAINT predictions_position_check`);
     await sql.unsafe(`ALTER TABLE predictions ADD CONSTRAINT predictions_position_check CHECK (position BETWEEN 1 AND 15)`);
   }
+  const [srcCol] = await sql`SELECT 1 FROM information_schema.columns
+                             WHERE table_schema = current_schema() AND table_name = 'users' AND column_name = 'source'`;
+  if (!srcCol) await sql.unsafe(`ALTER TABLE users ADD COLUMN source TEXT`);
   // ALTER seulement si nécessaire (un ALTER verrouille la table même quand la colonne existe)
   for (const table of ["predictions", "results"]) {
     const [col] = await sql`SELECT 1 FROM information_schema.columns
@@ -110,7 +113,7 @@ async function createSchema(sql: Db) {
     )`;
 }
 
-const BOOT_REV = "5"; // à incrémenter quand le schéma ou la logique d'initialisation change
+const BOOT_REV = "6"; // à incrémenter quand le schéma ou la logique d'initialisation change
 
 /**
  * Initialise la base au premier accès de chaque instance serveur (idempotent).

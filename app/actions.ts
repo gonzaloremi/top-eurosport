@@ -36,8 +36,9 @@ export async function register(_: FormState, fd: FormData): Promise<FormState> {
   try {
     // le tout premier compte devient admin
     [user] = await sql`
-      INSERT INTO users (username, display_name, password_hash, is_admin)
-      VALUES (${username}, ${displayName}, ${hash}, NOT EXISTS (SELECT 1 FROM users))
+      INSERT INTO users (username, display_name, password_hash, is_admin, source)
+      VALUES (${username}, ${displayName}, ${hash}, NOT EXISTS (SELECT 1 FROM users),
+              ${str(fd, "src").toLowerCase().replace(/[^a-z0-9_-]/g, "").slice(0, 30) || null})
       RETURNING id`;
   } catch (e) {
     if ((e as { code?: string }).code === "23505") return { error: "Ce pseudo est déjà pris." };

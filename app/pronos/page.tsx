@@ -11,10 +11,17 @@ export default async function Pronos({ searchParams }: { searchParams: Promise<{
   const [preds, catalogue] = await Promise.all([getPredictions([user.id], season), getCatalogLite(user)]);
   const mine = preds.get(user.id) ?? emptySlots(PRONO_SLOTS);
   const { bienvenue } = await searchParams;
-  const welcome = typeof bienvenue === "string" ? await getLeague(bienvenue) : null;
+  const welcomeAll = bienvenue === "tous";
+  const welcome = typeof bienvenue === "string" && !welcomeAll ? await getLeague(bienvenue) : null;
 
   return (
     <>
+      {welcomeAll && (
+        <p className="alert ok" style={{ margin: "6px 0 14px" }}>
+          🎉 Bienvenue ! Tu es dans le classement de tous les joueurs. Fais tes pronos avant le 15 décembre, tout
+          s&apos;enregistre tout seul.
+        </p>
+      )}
       {welcome && (
         <p className="alert ok" style={{ margin: "6px 0 14px" }}>
           🎉 Bienvenue dans « {welcome.name} » ! Fais tes pronos, tout s&apos;enregistre tout seul.
