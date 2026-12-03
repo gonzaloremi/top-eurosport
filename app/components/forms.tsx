@@ -370,13 +370,14 @@ export function Top10Form({
   );
 }
 
-export function CopyButton({ text, label }: { text: string; label: string }) {
+export function CopyButton({ text, label, onUse }: { text: string; label: string; onUse?: () => Promise<void> }) {
   const [done, setDone] = useState(false);
   return (
     <button
       type="button"
       className="btn"
       onClick={async () => {
+        onUse?.().catch(() => {});
         try {
           if (navigator.share && /Mobi/.test(navigator.userAgent)) {
             await navigator.share({ text });

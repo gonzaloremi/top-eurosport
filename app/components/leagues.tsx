@@ -53,7 +53,7 @@ export function JoinCreate() {
               />
             </div>
           </section>
-          <section className="game theme-pitch">
+          <section className="game theme-pitch" id="creer">
             <div className="art" style={{ minHeight: 0 }}>
               <div className="kicker" style={{ color: "#c9f5d8" }}>Famille, potes, bureau…</div>
               <h2 style={{ fontSize: "2.2rem", marginBottom: 12 }}>Créer une ligue</h2>

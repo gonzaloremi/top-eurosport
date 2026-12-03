@@ -13,7 +13,9 @@ export async function setupAnalytics(sql: Db) {
   await sql.unsafe(`
     CREATE OR REPLACE VIEW analytics.players AS
       SELECT u.id AS player_id, u.display_name AS player, u.is_admin, u.created_at, u.source,
-             (SELECT count(*) FROM league_members m WHERE m.user_id = u.id)::int AS leagues
+             (SELECT count(*) FROM league_members m WHERE m.user_id = u.id)::int AS leagues,
+             (SELECT count(*) FROM leagues l WHERE l.owner_id = u.id)::int AS leagues_created,
+             u.invited_at
       FROM users u;
 
     CREATE OR REPLACE VIEW analytics.leagues AS
@@ -117,7 +119,7 @@ export async function readerClient(owner: Db): Promise<postgres.Sql> {
 }
 
 export const ANALYTICS_DOC = {
-  players: "player_id, player, is_admin, created_at, source (provenance campagne, ex. insta), leagues",
+  players: "player_id, player, is_admin, created_at, source (provenance campagne, ex. insta), leagues, leagues_created, invited_at (a touché « Inviter »)",
   leagues: "league_id, name, code, owner_player_id, created_at, members",
   league_members: "league_id, league, code, player_id, player, joined_at",
   athletes: "athlete_id, athlete, first_name, last_name, sport, gender, country, in_intl, in_fr, note, status, created_by_player_id, created_at",

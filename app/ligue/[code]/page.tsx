@@ -6,7 +6,7 @@ import { sql } from "@/lib/db";
 import { computeStandings, getLeague, getMembers, hasResults } from "@/lib/data";
 import { currentSeason, isLocked, timeLeft } from "@/lib/season";
 import { rankBy, type Standing } from "@/lib/scoring";
-import { leaveLeague } from "../../actions";
+import { leaveLeague, markInvited } from "../../actions";
 import { ConfirmButton, CopyButton } from "../../components/forms";
 import { Jersey } from "../../components/jersey";
 import { JerseyCard, YellowJersey } from "../../components/standings";
@@ -85,7 +85,7 @@ export default async function LeaguePage({
           ) : (
             <div className="grow sub">Partage le code</div>
           )}
-          <CopyButton text={invite} label="📨 Inviter" />
+          <CopyButton text={invite} label="📨 Inviter" onUse={markInvited} />
         </div>
       </section>
 

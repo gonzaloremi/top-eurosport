@@ -99,6 +99,9 @@ async function createSchema(sql: Db) {
   const [srcCol] = await sql`SELECT 1 FROM information_schema.columns
                              WHERE table_schema = current_schema() AND table_name = 'users' AND column_name = 'source'`;
   if (!srcCol) await sql.unsafe(`ALTER TABLE users ADD COLUMN source TEXT`);
+  const [invCol] = await sql`SELECT 1 FROM information_schema.columns
+                             WHERE table_schema = current_schema() AND table_name = 'users' AND column_name = 'invited_at'`;
+  if (!invCol) await sql.unsafe(`ALTER TABLE users ADD COLUMN invited_at TIMESTAMPTZ`);
   // ALTER seulement si nécessaire (un ALTER verrouille la table même quand la colonne existe)
   for (const table of ["predictions", "results"]) {
     const [col] = await sql`SELECT 1 FROM information_schema.columns
@@ -113,7 +116,7 @@ async function createSchema(sql: Db) {
     )`;
 }
 
-const BOOT_REV = "7"; // à incrémenter quand le schéma ou la logique d'initialisation change
+const BOOT_REV = "8"; // à incrémenter quand le schéma ou la logique d'initialisation change
 
 /**
  * Initialise la base au premier accès de chaque instance serveur (idempotent).

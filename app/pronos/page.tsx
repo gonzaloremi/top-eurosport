@@ -3,6 +3,7 @@ import { getCatalogLite, getLeague, getPredictions, emptySlots } from "@/lib/dat
 import { PRONO_SLOTS, currentSeason, isLocked, timeLeft } from "@/lib/season";
 import { proposeAthlete, savePredictions } from "../actions";
 import { Top10Form } from "../components/forms";
+import { Onboarding } from "../components/onboarding";
 
 export default async function Pronos({ searchParams }: { searchParams: Promise<{ bienvenue?: string }> }) {
   const user = await requireUser();
@@ -38,6 +39,7 @@ export default async function Pronos({ searchParams }: { searchParams: Promise<{
           ? "Fermé. Voici tes pronos."
           : "Sélectionne tes pronos avant le 15 décembre."}
       </p>
+      <Onboarding userId={user.id} compact />
       <Top10Form
         action={savePredictions}
         propose={proposeAthlete}

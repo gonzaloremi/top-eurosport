@@ -4,6 +4,7 @@ import { getMyLeagues, getPredictions } from "@/lib/data";
 import { currentSeason, deadline, isLocked, now } from "@/lib/season";
 import { JoinCreate, LeagueTiles } from "./components/leagues";
 import { Jersey } from "./components/jersey";
+import { Onboarding } from "./components/onboarding";
 
 function countdown(season: number) {
   const ms = Math.max(0, deadline(season).getTime() - now().getTime());
@@ -80,6 +81,7 @@ export default async function Home() {
         </section>
 
         <div className="stack" style={{ gap: 22 }}>
+          <Onboarding userId={user.id} />
           <JoinCreate />
         </div>
       </div>

@@ -388,3 +388,9 @@ export async function changePassword(_: FormState, fd: FormData): Promise<FormSt
   await sql`UPDATE users SET password_hash = ${await bcrypt.hash(next, 10)} WHERE id = ${user.id}`;
   return { ok: "Mot de passe changé." };
 }
+
+/** Checklist d'accueil : l'utilisateur a partagé / copié une invitation. */
+export async function markInvited() {
+  const user = await requireUser();
+  await sql`UPDATE users SET invited_at = now() WHERE id = ${user.id} AND invited_at IS NULL`;
+}
