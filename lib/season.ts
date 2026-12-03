@@ -25,9 +25,9 @@ export function currentSeason(now_ = now()): number {
   return m === 1 ? y - 1 : y;
 }
 
-/** Date limite : 15 décembre 23:59, heure de Paris (UTC+1 en hiver) — avant le début du compte à rebours Eurosport. */
+/** Date limite : 21 décembre 23:59, heure de Paris (UTC+1 en hiver) — avant le début du compte à rebours Eurosport. */
 export function deadline(season: number): Date {
-  return new Date(Date.UTC(season, 11, 15, 23, 0, 0));
+  return new Date(Date.UTC(season, 11, 21, 23, 0, 0));
 }
 
 export function isLocked(season: number, at = now()): boolean {

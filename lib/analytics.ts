@@ -36,7 +36,7 @@ export async function setupAnalytics(sql: Db) {
       SELECT p.user_id AS player_id, u.display_name AS player, p.season, p.category, p.position,
              p.athlete_id, p.athlete, a.sport, a.country, p.updated_at
       FROM predictions p JOIN users u ON u.id = p.user_id LEFT JOIN athletes a ON a.id = p.athlete_id
-      -- les pronos restent secrets jusqu'à la clôture (15 décembre 23:59, heure de Paris)
+      -- les pronos restent secrets jusqu'à la clôture (21 décembre 23:59, heure de Paris)
       WHERE now() >= make_timestamptz(p.season, 12, 16, 0, 0, 0, 'Europe/Paris')
         AND p.position <= 10; -- la réserve (11-15) reste privée
 

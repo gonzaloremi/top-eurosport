@@ -12,7 +12,7 @@ export default function Regles() {
           les classera en fin d&apos;année.
         </li>
         <li>
-          Les pronos doivent être envoyés <strong>au plus tard le 15 décembre</strong> (23h59, heure de
+          Les pronos doivent être envoyés <strong>au plus tard le 21 décembre</strong> (23h59, heure de
           Paris). Jusque-là ils restent modifiables et cachés aux autres joueurs.
         </li>
         <li>

@@ -19,7 +19,7 @@ export default async function Pronos({ searchParams }: { searchParams: Promise<{
     <>
       {welcomeAll && (
         <p className="alert ok" style={{ margin: "6px 0 14px" }}>
-          🎉 Bienvenue ! Tu es dans le classement de tous les joueurs. Fais tes pronos avant le 15 décembre, tout
+          🎉 Bienvenue ! Tu es dans le classement de tous les joueurs. Fais tes pronos avant le 21 décembre, tout
           s&apos;enregistre tout seul.
         </p>
       )}
@@ -37,7 +37,7 @@ export default async function Pronos({ searchParams }: { searchParams: Promise<{
       <p className="muted" style={{ margin: "-4px 2px 18px" }}>
         {locked
           ? "Fermé. Voici tes pronos."
-          : "Sélectionne tes pronos avant le 15 décembre."}
+          : "Sélectionne tes pronos avant le 21 décembre."}
       </p>
       <Onboarding userId={user.id} compact />
       <Top10Form

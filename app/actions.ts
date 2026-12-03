@@ -167,7 +167,7 @@ async function readBoth(fd: FormData, n: number) {
 export async function savePredictions(_: FormState, fd: FormData): Promise<FormState> {
   const user = await requireUser();
   const season = currentSeason();
-  if (isLocked(season)) return { error: "Trop tard ! Les pronostics sont fermés depuis le 15 décembre." };
+  if (isLocked(season)) return { error: "Trop tard ! Les pronostics sont fermés depuis le 21 décembre." };
   const lists = await readBoth(fd, PRONO_SLOTS);
   if (typeof lists === "string") return { error: lists };
   await sql.begin(async (tx) => {

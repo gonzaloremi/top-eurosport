@@ -59,7 +59,7 @@ export default async function Home() {
                   <div className="unit"><div className="num">{pad(t.h)}</div><div className="lbl">heures</div></div>
                   <div className="unit"><div className="num">{pad(t.m)}</div><div className="lbl">min</div></div>
                 </div>
-                <p className="muted small">avant la clôture · 15 déc. 23h59</p>
+                <p className="muted small">avant la clôture · 21 déc. 23h59</p>
               </>
             )}
           </div>
