@@ -792,7 +792,7 @@ h2 .info-btn, h2 .info-btn[aria-haspopup] { font-size: 14px; }
 .onboarding li a { display: flex; align-items: center; gap: 10px; padding: 9px 2px; color: var(--ink); text-decoration: none; font-weight: 500; }
 .onboarding .tick { width: 24px; height: 24px; flex: none; display: grid; place-items: center; border-radius: 50%; border: 1px solid var(--line); font-size: 0.8rem; font-weight: 700; color: var(--muted); }
 .onboarding li.done a { color: var(--muted); }
-.onboarding li.done .grow { text-decoration: line-through; text-decoration-color: var(--line); }
+.onboarding li.done .txt { text-decoration: line-through; text-decoration-color: var(--line); }
 .onboarding li.done .tick { background: var(--green); border-color: var(--green); color: #fff; }
 .onboarding li.next .tick { background: var(--yellow); border-color: var(--yellow); color: var(--ink); }
 .onboarding li.next a { font-weight: 700; }
@@ -810,3 +810,18 @@ h2 .info-btn, h2 .info-btn[aria-haspopup] { font-size: 14px; }
 .onboarding-body { padding: 0 14px 6px; }
 .dropdown-head { padding: 8px 12px 4px; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
 .onboarding.compact summary .grow, .onboarding li a .grow { flex: 1; min-width: 0; }
+/* Étape qui vient d'être cochée */
+@keyframes tick-pop { 0% { transform: scale(0.3); } 60% { transform: scale(1.25); } 100% { transform: scale(1); } }
+@keyframes strike { from { background-size: 0 1.5px; } to { background-size: 100% 1.5px; } }
+.onboarding li.just .tick { animation: tick-pop 0.5s cubic-bezier(.2,.9,.3,1.4) both; }
+.onboarding li.just.done .txt { text-decoration: none; background: linear-gradient(var(--muted), var(--muted)) no-repeat 0 55%; background-size: 100% 1.5px; animation: strike 0.5s 0.25s ease-out both; }
+.onboarding.compact .onboarding-body { animation: slidedown 0.3s ease-out; }
+@keyframes slidedown { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+/* Fin de la checklist */
+.onboarding.finished { position: relative; text-align: center; padding: 18px 16px 8px; animation: slidedown 0.35s ease-out; }
+.onboarding.finished strong { display: block; font-family: var(--display); font-weight: 400; text-transform: uppercase; font-size: 1.6rem; }
+.onboarding.finished p { margin: 2px 0 8px; color: var(--muted); }
+.onboarding.finished ol { text-align: left; }
+.onb-trophy { font-size: 2.2rem; animation: tick-pop 0.6s cubic-bezier(.2,.9,.3,1.4) both; }
+.onb-close { position: absolute; top: 6px; right: 10px; background: none; border: 0; color: var(--muted); font-size: 1.5rem; line-height: 1; padding: 4px; cursor: pointer; }
+@media (prefers-reduced-motion: reduce) { .onboarding li.just .tick, .onboarding li.just.done .txt, .onb-trophy, .onboarding.finished, .onboarding.compact .onboarding-body { animation: none; } }
