@@ -2,17 +2,16 @@ import Link from "next/link";
 import { getOnboarding } from "@/lib/data";
 import { currentSeason, isLocked } from "@/lib/season";
 
-/** Checklist d'accueil : 4 actions qui se cochent toutes seules. Disparaît une fois tout fait. */
+/** Checklist d'accueil : 3 actions qui se cochent toutes seules. Disparaît une fois tout fait. */
 export async function Onboarding({ userId, compact = false }: { userId: number; compact?: boolean }) {
   const season = currentSeason();
   if (isLocked(season)) return null;
   const o = await getOnboarding(userId, season);
   const invite = o.ownedCode ? `/ligue/${o.ownedCode}` : "/ligues#creer";
-  const steps = [
+  const steps: { done: boolean; label: string; href: string; note?: string }[] = [
     { done: o.picks > 0, label: "Fais ton premier prono", href: "/pronos" },
     { done: !!o.ownedCode, label: "Crée ta ligue", href: "/ligues#creer" },
     { done: o.invited, label: "Invite tes potes", href: invite },
-    { done: o.picks >= 20, label: "Complète tes 20 pronos", href: "/pronos", note: o.picks > 0 && o.picks < 20 ? `${o.picks}/20` : undefined },
   ];
   const n = steps.filter((s) => s.done).length;
   if (n === steps.length) return null;
