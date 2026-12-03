@@ -1,5 +1,5 @@
 import { requireUser } from "@/lib/auth";
-import { getCatalogLite, getLeague, getPredictions, emptySlots } from "@/lib/data";
+import { getCatalogLite, getLeague, getPredictions, getSuggestions, emptySlots } from "@/lib/data";
 import { PRONO_SLOTS, currentSeason, isLocked, timeLeft } from "@/lib/season";
 import { proposeAthlete, savePredictions } from "../actions";
 import { Top10Form } from "../components/forms";
@@ -9,7 +9,11 @@ export default async function Pronos({ searchParams }: { searchParams: Promise<{
   const user = await requireUser();
   const season = currentSeason();
   const locked = isLocked(season);
-  const [preds, catalogue] = await Promise.all([getPredictions([user.id], season), getCatalogLite(user)]);
+  const [preds, catalogue, suggestions] = await Promise.all([
+    getPredictions([user.id], season),
+    getCatalogLite(user),
+    locked ? undefined : getSuggestions(season),
+  ]);
   const mine = preds.get(user.id) ?? emptySlots(PRONO_SLOTS);
   const { bienvenue } = await searchParams;
   const welcomeAll = bienvenue === "tous";
@@ -49,6 +53,7 @@ export default async function Pronos({ searchParams }: { searchParams: Promise<{
         disabled={locked}
         submitLabel="Enregistrer mes pronos"
         autoSave
+        suggestions={suggestions}
       />
     </>
   );

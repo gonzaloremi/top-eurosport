@@ -4,6 +4,7 @@ import { CATEGORIES, PRONO_SLOTS, TOP, type Category } from "./season";
 import { scoreCategory, type Standing } from "./scoring";
 import { allAthletes, makeResolver, toLite, type Athlete } from "./athletes";
 import { normalize } from "./search";
+import { HISTORY } from "./history";
 
 export type Slot = { id: number | null; name: string };
 export type Slots = Record<Category, Slot[]>;
@@ -140,4 +141,38 @@ export async function getOnboarding(userId: number, season: number) {
 /** Les 3 étapes de « Bien démarrer » sont faites. */
 export function onboardingDone(o: Awaited<ReturnType<typeof getOnboarding>>) {
   return o.picks > 0 && !!o.ownedCode && o.invited;
+}
+
+/**
+ * Suggestions rapides quand on touche une case vide : les sportifs les plus choisis cette saison
+ * (au moins 3 joueurs, pour ne rien dévoiler d'un prono individuel), complétés par les tops officiels
+ * des saisons précédentes.
+ */
+export async function getSuggestions(season: number, max = 12): Promise<Record<Category, number[]>> {
+  await ensureSchema();
+  const [athletes, popular] = await Promise.all([
+    allAthletes(),
+    sql<{ category: Category; athlete_id: number }[]>`
+      SELECT category, athlete_id FROM predictions
+      WHERE season = ${season} AND position <= 10 AND athlete_id IS NOT NULL
+      GROUP BY category, athlete_id
+      HAVING count(DISTINCT user_id) >= 3
+      ORDER BY count(DISTINCT user_id) DESC, min(position)`,
+  ]);
+  const byId = new Map(athletes.map((a) => [a.id, a]));
+  const resolve = makeResolver(athletes.filter((a) => a.status === "approved"));
+  const out = { monde: [] as number[], france: [] as number[] };
+  for (const cat of ["monde", "france"] as Category[]) {
+    const ok = (id: number | null): id is number => {
+      const a = id ? byId.get(id) : undefined;
+      return !!a && a.status === "approved" && (cat === "monde" || a.country.trim() === "FR") && !out[cat].includes(a.id);
+    };
+    for (const p of popular) if (p.category === cat && ok(p.athlete_id) && out[cat].length < max) out[cat].push(p.athlete_id);
+    for (const y of [season - 1, season - 2])
+      for (const n of HISTORY[y]?.[cat] ?? []) {
+        const id = resolve(n);
+        if (ok(id) && out[cat].length < max) out[cat].push(id);
+      }
+  }
+  return out;
 }

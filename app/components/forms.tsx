@@ -110,6 +110,7 @@ export function Top10Form({
   submitLabel,
   hidden,
   autoSave,
+  suggestions,
 }: {
   action: Action;
   initial: { monde: PickValue[]; france: PickValue[] };
@@ -120,6 +121,8 @@ export function Top10Form({
   hidden?: Record<string, string | number>;
   /** Enregistrement automatique à chaque changement (pas de bouton). */
   autoSave?: boolean;
+  /** Suggestions rapides (ids) affichées quand on touche une case vide. */
+  suggestions?: Record<"monde" | "france", number[]>;
 }) {
   const [state, formAction] = useActionState(action, undefined);
   const [values, setValues] = useState(initial);
@@ -322,6 +325,7 @@ export function Top10Form({
                           value={v}
                           catalogue={catalogue}
                           franceOnly={c.key === "france"}
+                          suggestions={suggestions?.[c.key]}
                           takenIds={v.id ? new Set([...taken].filter((x) => x !== v.id)) : taken}
                           disabled={disabled}
                           placeholder={i === 0 ? "Tape un nom…" : i >= 10 ? "Brouillon" : `${i + 1}e`}

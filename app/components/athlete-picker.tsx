@@ -29,6 +29,7 @@ export function AthletePicker({
   onPropose,
   disabled,
   label,
+  suggestions,
 }: {
   name: string;
   value: PickValue;
@@ -41,6 +42,7 @@ export function AthletePicker({
   disabled?: boolean;
   /** Intitulé affiché en tête de la recherche plein écran (mobile). */
   label?: string;
+  suggestions?: number[];
 }) {
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
@@ -68,6 +70,12 @@ export function AthletePicker({
     [catalogue, query, franceOnly]
   );
   const byId = useMemo(() => new Map(catalogue.map((a) => [a.id, a])), [catalogue]);
+  const suggested = useMemo(
+    () => (suggestions ?? []).map((id) => byId.get(id)).filter((a): a is Lite => !!a && !takenIds.has(a.id)).slice(0, 8),
+    [suggestions, byId, takenIds]
+  );
+  const empty = query.trim().length === 0;
+  const options = empty ? suggested : results;
   const selected = value.id ? byId.get(value.id) : undefined;
 
   useEffect(() => {
@@ -173,18 +181,41 @@ export function AthletePicker({
         }}
         onKeyDown={(e) => {
           if (!open) return;
-          if (e.key === "ArrowDown") { e.preventDefault(); setActive((x) => Math.min(x + 1, results.length)); }
+          if (e.key === "ArrowDown") { e.preventDefault(); setActive((x) => Math.min(x + 1, empty ? options.length - 1 : results.length)); }
           if (e.key === "ArrowUp") { e.preventDefault(); setActive((x) => Math.max(x - 1, 0)); }
           if (e.key === "Enter") {
             e.preventDefault();
-            if (results[active]) pick(results[active]);
+            if (options[active]) pick(options[active]);
             else if (query.trim()) setAdding(true);
           }
           if (e.key === "Escape") { setOpen(false); setAdding(false); }
         }}
       />
-      {sheet && query.trim().length === 0 && (
+      {sheet && empty && suggested.length === 0 && (
         <p className="sheet-hint">Tape quelques lettres du nom…</p>
+      )}
+      {open && empty && suggested.length > 0 && (
+        <div className={`dropdown ${up && !sheet ? "up" : ""}`} role="listbox">
+          <div className="dropdown-head">Suggestions · ou tape un nom</div>
+          {suggested.map((a, i) => (
+            <button
+              type="button"
+              key={a.id}
+              role="option"
+              aria-selected={i === active}
+              className={`option ${i === active ? "active" : ""}`}
+              onMouseEnter={() => setActive(i)}
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => pick(a)}
+            >
+              <span className="flag">{flag(a.c)}</span>
+              <span className="opt-name">
+                {a.n}
+                <small>{a.s}</small>
+              </span>
+            </button>
+          ))}
+        </div>
       )}
       {open && query.trim().length > 0 && (
         <div className={`dropdown ${up && !sheet ? "up" : ""}`} role="listbox">
