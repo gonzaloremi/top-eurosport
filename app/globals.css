@@ -800,7 +800,13 @@ h2 .info-btn, h2 .info-btn[aria-haspopup] { font-size: 14px; }
 .onboarding li.next .go { color: var(--ink); }
 
 .onboarding.compact { padding: 0; }
-.onboarding.compact a { display: flex; align-items: center; gap: 10px; padding: 11px 14px; color: var(--ink); text-decoration: none; }
-.onboarding.compact .tick { background: var(--yellow); border-color: var(--yellow); color: var(--ink); }
+.onboarding.compact summary { display: flex; align-items: center; gap: 10px; padding: 11px 14px; cursor: pointer; list-style: none; }
+.onboarding.compact summary::-webkit-details-marker { display: none; }
+.onboarding.compact summary .tick { background: var(--yellow); border-color: var(--yellow); color: var(--ink); }
 .onboarding.compact .lbl { font-weight: 700; }
+.onboarding.compact .chev { color: var(--muted); transition: transform .2s; }
+.onboarding.compact[open] .chev { transform: rotate(180deg); }
+.onboarding.compact[open] summary { border-bottom: 1px solid var(--surface-2); }
+.onboarding-body { padding: 0 14px 6px; }
 .dropdown-head { padding: 8px 12px 4px; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.onboarding.compact summary .grow, .onboarding li a .grow { flex: 1; min-width: 0; }

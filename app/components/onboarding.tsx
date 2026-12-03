@@ -17,19 +17,34 @@ export async function Onboarding({ userId, compact = false }: { userId: number; 
   if (n === steps.length) return null;
   const next = steps.findIndex((s) => !s.done);
   // Sur la page Pronos : liste complète à l'arrivée, puis une seule ligne une fois le 1er prono fait.
+  const list = (
+    <ol>
+      {steps.map((s, i) => (
+        <li key={s.label} className={s.done ? "done" : i === next ? "next" : ""}>
+          <Link href={s.href}>
+            <span className="tick" aria-hidden>{s.done ? "✓" : i + 1}</span>
+            <span className="grow">{s.label}</span>
+            {s.note && <span className="muted small">{s.note}</span>}
+            {!s.done && <span className="go" aria-hidden>→</span>}
+          </Link>
+        </li>
+      ))}
+    </ol>
+  );
   if (compact && next > 0) {
-    const s = steps[next];
+    // Une seule ligne « Étape 2/3 · Crée ta ligue », qu'on déplie pour voir la checklist.
     return (
-      <section className="onboarding compact" aria-label="Bien démarrer">
-        <Link href={s.href}>
+      <details className="onboarding compact">
+        <summary>
           <span className="tick" aria-hidden>{next + 1}</span>
           <span className="grow">
-            <span className="muted small">Bien démarrer {n}/{steps.length} · </span>
-            <span className="lbl">{s.label}</span>
+            <span className="muted small">Étape {next + 1}/{steps.length} · </span>
+            <span className="lbl">{steps[next].label}</span>
           </span>
-          <span className="go" aria-hidden>→</span>
-        </Link>
-      </section>
+          <span className="chev" aria-hidden>▾</span>
+        </summary>
+        <div className="onboarding-body">{list}</div>
+      </details>
     );
   }
   return (
@@ -41,18 +56,7 @@ export async function Onboarding({ userId, compact = false }: { userId: number; 
           <span style={{ width: `${(n / steps.length) * 100}%` }} />
         </span>
       </div>
-      <ol>
-        {steps.map((s, i) => (
-          <li key={s.label} className={s.done ? "done" : i === next ? "next" : ""}>
-            <Link href={s.href}>
-              <span className="tick" aria-hidden>{s.done ? "✓" : i + 1}</span>
-              <span className="grow">{s.label}</span>
-              {s.note && <span className="muted small">{s.note}</span>}
-              {!s.done && <span className="go" aria-hidden>→</span>}
-            </Link>
-          </li>
-        ))}
-      </ol>
+      {list}
     </section>
   );
 }
