@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 import { getUser } from "@/lib/auth";
+import { getOnboarding, onboardingDone } from "@/lib/data";
+import { currentSeason } from "@/lib/season";
 import { logout } from "./actions";
 import { InstallPrompt } from "./components/install-prompt";
 import { NavTabs } from "./components/nav-tabs";
@@ -18,6 +20,8 @@ export const viewport: Viewport = { themeColor: "#eceae4", width: "device-width"
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const user = await getUser();
+  // Le bandeau « ouvre dans Chrome/Safari » n'arrive qu'une fois la checklist d'accueil terminée.
+  const onboarded = user ? await getOnboarding(user.id, currentSeason()).then(onboardingDone).catch(() => false) : false;
   return (
     <html lang="fr">
       <head>
@@ -70,7 +74,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           </span>
           <span className="credits">Idée originale et règles du jeu : Thim Baroudel 🏆</span>
         </footer>
-        <InstallPrompt pseudo={user?.username} />
+        <InstallPrompt pseudo={user?.username} onboarded={onboarded} />
       </body>
     </html>
   );

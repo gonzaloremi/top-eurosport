@@ -40,6 +40,7 @@ export default async function Pronos({ searchParams }: { searchParams: Promise<{
           : "Sélectionne tes pronos avant le 21 décembre."}
       </p>
       <Onboarding userId={user.id} compact />
+      <div id="saisie" style={{ scrollMarginTop: 12 }} />
       <Top10Form
         action={savePredictions}
         propose={proposeAthlete}

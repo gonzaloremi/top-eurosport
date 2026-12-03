@@ -136,3 +136,8 @@ export async function getOnboarding(userId: number, season: number) {
     invited: !!r && (r.invited || r.friends),
   };
 }
+
+/** Les 3 étapes de « Bien démarrer » sont faites. */
+export function onboardingDone(o: Awaited<ReturnType<typeof getOnboarding>>) {
+  return o.picks > 0 && !!o.ownedCode && o.invited;
+}

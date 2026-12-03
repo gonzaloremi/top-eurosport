@@ -9,16 +9,15 @@ export async function Onboarding({ userId, compact = false }: { userId: number; 
   const o = await getOnboarding(userId, season);
   const invite = o.ownedCode ? `/ligue/${o.ownedCode}` : "/ligues#creer";
   const steps: { done: boolean; label: string; href: string; note?: string }[] = [
-    { done: o.picks > 0, label: "Fais ton premier prono", href: "/pronos" },
+    { done: o.picks > 0, label: "Fais ton premier prono", href: compact ? "#saisie" : "/pronos" },
     { done: !!o.ownedCode, label: "Crée ta ligue", href: "/ligues#creer" },
     { done: o.invited, label: "Invite tes potes", href: invite },
   ];
   const n = steps.filter((s) => s.done).length;
   if (n === steps.length) return null;
   const next = steps.findIndex((s) => !s.done);
-  if (compact) {
-    // Sur la page Pronos : rien tant que le 1er prono n'est pas fait (on y est déjà).
-    if (next === 0) return null;
+  // Sur la page Pronos : liste complète à l'arrivée, puis une seule ligne une fois le 1er prono fait.
+  if (compact && next > 0) {
     const s = steps[next];
     return (
       <section className="onboarding compact" aria-label="Bien démarrer">

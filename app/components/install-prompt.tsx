@@ -30,7 +30,7 @@ function targetUrl(pseudo?: string) {
   return u;
 }
 
-export function InstallPrompt({ pseudo }: { pseudo?: string }) {
+export function InstallPrompt({ pseudo, onboarded = false }: { pseudo?: string; onboarded?: boolean }) {
   const [mode, setMode] = useState<Mode | null>(null);
   const [evt, setEvt] = useState<BIPEvent | null>(null);
   const [copied, setCopied] = useState(false);
@@ -47,8 +47,8 @@ export function InstallPrompt({ pseudo }: { pseudo?: string }) {
     if (!isMobile) return;
 
     if (isInAppBrowser(ua)) {
-      // On laisse d'abord jouer : la proposition n'arrive qu'une fois inscrit.
-      if (!pseudo || dismissedRecently(3)) return;
+      // On laisse d'abord jouer : la proposition n'arrive qu'une fois la checklist d'accueil terminée.
+      if (!pseudo || !onboarded || dismissedRecently(3)) return;
       const t = setTimeout(() => setMode(isIOS ? "inapp-ios" : "inapp-android"), 1500);
       return () => clearTimeout(t);
     }
@@ -66,7 +66,7 @@ export function InstallPrompt({ pseudo }: { pseudo?: string }) {
       window.removeEventListener("beforeinstallprompt", onBIP);
       if (t) clearTimeout(t);
     };
-  }, [pseudo]);
+  }, [pseudo, onboarded]);
 
   function close() {
     try {
