@@ -32,7 +32,7 @@ export default async function Pronos({ searchParams }: { searchParams: Promise<{
               {welcome ? `Bienvenue dans la ligue ${welcome.name}` : "Bienvenue dans la course"} 🎉
             </h2>
             <p className="welcome-sub">Fais tes pronos du top 10 Monde et France</p>
-            <p className="muted small">Tout s&apos;enregistre tout seul · ⏱ encore {timeLeft(season)}</p>
+            <p className="muted small">⏱ encore {timeLeft(season)} avant la clôture</p>
           </div>
         </section>
       ) : (
