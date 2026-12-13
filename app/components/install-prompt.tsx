@@ -1,9 +1,11 @@
 "use client";
 
+import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 
 type BIPEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> };
-type Mode = "android" | "ios" | "inapp-ios" | "inapp-android";
+type Mode = "android" | "android-manual" | "ios" | "inapp-ios" | "inapp-android";
+type W = Window & { __bip?: BIPEvent | null };
 
 const KEY = "top10-install-dismissed";
 
@@ -30,43 +32,69 @@ function targetUrl(pseudo?: string) {
   return u;
 }
 
+/** Ouvre la proposition d'installation (bouton « Installer l'app » des paramètres). */
+export function openInstall() {
+  dispatchEvent(new Event("top10-install"));
+}
+
+export function isStandalone() {
+  return (
+    window.matchMedia("(display-mode: standalone)").matches ||
+    (navigator as unknown as { standalone?: boolean }).standalone === true
+  );
+}
+
 export function InstallPrompt({ pseudo, onboarded = false }: { pseudo?: string; onboarded?: boolean }) {
   const [mode, setMode] = useState<Mode | null>(null);
   const [evt, setEvt] = useState<BIPEvent | null>(null);
   const [copied, setCopied] = useState(false);
 
+  const path = usePathname();
+
   useEffect(() => {
     if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
-    const standalone =
-      window.matchMedia("(display-mode: standalone)").matches ||
-      (navigator as unknown as { standalone?: boolean }).standalone === true;
-    if (standalone) return;
+    if (isStandalone()) return;
     const ua = navigator.userAgent;
     const isIOS = /iPhone|iPad|iPod/.test(ua) || (ua.includes("Mac") && "ontouchend" in document);
     const isMobile = isIOS || /Android|Mobi/.test(ua);
-    if (!isMobile) return;
+    const inApp = isInAppBrowser(ua);
+    const w = window as W;
+    const best = (): Mode =>
+      inApp ? (isIOS ? "inapp-ios" : "inapp-android") : isIOS ? "ios" : w.__bip ? "android" : "android-manual";
 
-    if (isInAppBrowser(ua)) {
-      // On laisse d'abord jouer : la proposition n'arrive qu'une fois la checklist d'accueil terminée.
-      if (!pseudo || !onboarded || dismissedRecently(3)) return;
-      const t = setTimeout(() => setMode(isIOS ? "inapp-ios" : "inapp-android"), 1500);
-      return () => clearTimeout(t);
-    }
-
-    if (dismissedRecently(14)) return;
-    const onBIP = (e: Event) => {
-      e.preventDefault();
-      setEvt(e as BIPEvent);
-      setMode("android");
+    // Chrome autorise l'installation : bouton « Installer » en un tap (on remplace les instructions manuelles).
+    const onBIP = () => {
+      setEvt(w.__bip ?? null);
+      setMode((m) => (m === "android-manual" ? "android" : m));
     };
-    window.addEventListener("beforeinstallprompt", onBIP);
-    let t: ReturnType<typeof setTimeout> | undefined;
-    if (isIOS) t = setTimeout(() => setMode("ios"), 1200);
+    // Demande explicite (paramètres) : on ouvre quoi qu'il arrive.
+    const onAsk = () => {
+      setEvt(w.__bip ?? null);
+      setMode(best());
+    };
+    if (w.__bip) setEvt(w.__bip);
+    const onInstalled = () => setMode(null);
+    addEventListener("top10-bip", onBIP);
+    addEventListener("top10-install", onAsk);
+    addEventListener("appinstalled", onInstalled);
+    const cleanup = () => {
+      removeEventListener("top10-bip", onBIP);
+      removeEventListener("top10-install", onAsk);
+      removeEventListener("appinstalled", onInstalled);
+    };
+
+    if (!isMobile || !pseudo || path.startsWith("/connexion")) return cleanup;
+    if (inApp) {
+      // Navigateur Facebook/Messenger/Instagram : on laisse d'abord jouer (checklist terminée ou fermée).
+      if (!onboarded || dismissedRecently(3)) return cleanup;
+    } else if (dismissedRecently(2)) return cleanup;
+    // Dès qu'on est connecté : on propose l'app après un court instant, sans attendre Chrome.
+    const t = setTimeout(() => setMode(best()), inApp ? 1500 : 2500);
     return () => {
-      window.removeEventListener("beforeinstallprompt", onBIP);
-      if (t) clearTimeout(t);
+      clearTimeout(t);
+      cleanup();
     };
-  }, [pseudo, onboarded]);
+  }, [pseudo, onboarded, path]);
 
   function close() {
     try {
@@ -114,6 +142,11 @@ export function InstallPrompt({ pseudo, onboarded = false }: { pseudo?: string; 
           </p>
         ) : mode === "android" ? (
           <p>Accès en un tap depuis l&apos;écran d&apos;accueil, comme une vraie app.</p>
+        ) : mode === "android-manual" ? (
+          <p>
+            Touche <b>⋮</b> en haut à droite de Chrome, puis <b>« Ajouter à l&apos;écran d&apos;accueil »</b> (ou{" "}
+            <b>« Installer l&apos;application »</b>).
+          </p>
         ) : (
           <p>
             Touche <span className="ios-share" aria-label="Partager">⬆︎</span> <b>Partager</b> en bas de Safari, puis{" "}
@@ -137,6 +170,7 @@ export function InstallPrompt({ pseudo, onboarded = false }: { pseudo?: string; 
             className="btn"
             onClick={async () => {
               if (!evt) return;
+              (window as W).__bip = null; // un événement ne sert qu'une fois
               await evt.prompt();
               await evt.userChoice.catch(() => null);
               close();
@@ -147,10 +181,25 @@ export function InstallPrompt({ pseudo, onboarded = false }: { pseudo?: string; 
         )}
         {!inApp && (
           <button className="btn ghost" onClick={close}>
-            {mode === "ios" ? "OK" : "Plus tard"}
+            {mode === "android" ? "Plus tard" : "OK"}
           </button>
         )}
       </div>
     </div>
+  );
+}
+
+/** Bouton « Installer l'app » (paramètres) : caché si l'app est déjà installée ou sur ordinateur. */
+export function InstallButton() {
+  const [show, setShow] = useState(false);
+  useEffect(() => {
+    const ua = navigator.userAgent;
+    setShow(!isStandalone() && (/iPhone|iPad|iPod|Android|Mobi/.test(ua) || (ua.includes("Mac") && "ontouchend" in document)));
+  }, []);
+  if (!show) return null;
+  return (
+    <button type="button" className="btn big install-btn" onClick={openInstall}>
+      📲 Installer l&apos;app
+    </button>
   );
 }

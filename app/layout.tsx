@@ -32,6 +32,13 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           rel="stylesheet"
           href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700;800;900&display=swap"
         />
+        {/* Chrome peut proposer l'installation avant que React soit prêt : on garde l'événement de côté. */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html:
+              "addEventListener('beforeinstallprompt',function(e){e.preventDefault();window.__bip=e;dispatchEvent(new Event('top10-bip'))});",
+          }}
+        />
       </head>
       <body>
         <header className="topbar">

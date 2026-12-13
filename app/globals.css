@@ -951,3 +951,4 @@ form.hint-first section:first-of-type .pick:first-of-type .picker input:not([typ
 @keyframes drift { from { transform: scaleY(0.45); } to { transform: scaleY(1); } }
 @media (prefers-reduced-motion: reduce) { .wordmark .snow i { display: none; } .wordmark .drift { animation: none; } }
 .wordmark .dot { position: relative; z-index: 1; }
+.install-btn { margin-bottom: 18px; }

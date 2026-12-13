@@ -2,6 +2,7 @@ import Link from "next/link";
 import { requireUser } from "@/lib/auth";
 import { changeEmail, changePassword, changePseudo, logout } from "../actions";
 import { EmailForm, PasswordForm, PseudoForm } from "../components/forms";
+import { InstallButton } from "../components/install-prompt";
 
 export default async function Compte() {
   const user = await requireUser();
@@ -23,6 +24,8 @@ export default async function Compte() {
           <span aria-hidden>→</span>
         </Link>
       )}
+
+      <InstallButton />
 
       <section className="card">
         <h2 style={{ marginBottom: 12 }}>Pseudo</h2>
