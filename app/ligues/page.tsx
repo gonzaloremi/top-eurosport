@@ -1,11 +1,12 @@
+import { currentSeason, isLocked } from "@/lib/season";
 import { requireUser } from "@/lib/auth";
-import { getMyLeagues } from "@/lib/data";
+import { getMyLeagues, getOnboarding } from "@/lib/data";
 import { JoinCreate, LeagueTiles } from "../components/leagues";
 import { Onboarding } from "../components/onboarding";
 
 export default async function MesLigues() {
   const user = await requireUser();
-  const leagues = await getMyLeagues(user.id);
+  const [leagues, onb] = await Promise.all([getMyLeagues(user.id), getOnboarding(user.id, currentSeason())]);
   return (
     <>
       <div className="section-title" style={{ marginTop: 6 }}>
@@ -15,7 +16,7 @@ export default async function MesLigues() {
       <Onboarding userId={user.id} />
       <LeagueTiles leagues={leagues} />
       <div className="grid2">
-        <JoinCreate />
+        <JoinCreate highlightCreate={!isLocked(currentSeason()) && !onb.ownedCode} />
       </div>
     </>
   );

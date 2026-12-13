@@ -3,7 +3,7 @@ import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { sql } from "@/lib/db";
-import { computeStandings, getLeague, getMembers, hasResults } from "@/lib/data";
+import { computeStandings, getLeague, getMembers, getOnboarding, hasResults } from "@/lib/data";
 import { currentSeason, isLocked, timeLeft } from "@/lib/season";
 import { rankBy, type Standing } from "@/lib/scoring";
 import { leaveLeague, markInvited } from "../../actions";
@@ -29,6 +29,8 @@ export default async function LeaguePage({
   const members = await getMembers(league.id);
   // l'admin peut consulter toutes les ligues sans les rejoindre
   const isMember = members.some((m) => m.id === user.id);
+  // checklist : tant que le créateur n'a invité personne, le bouton Inviter s'illumine
+  const inviteSpot = league.owner_id === user.id && !isLocked(currentSeason()) && !(await getOnboarding(user.id, currentSeason())).invited;
   if (!isMember && !user.is_admin) redirect(`/rejoindre/${league.code}`);
 
   const now = currentSeason();
@@ -87,7 +89,7 @@ export default async function LeaguePage({
           ) : (
             <div className="grow sub">Partage le code</div>
           )}
-          <CopyButton text={invite} label="📨 Inviter" onUse={markInvited} />
+          <CopyButton text={invite} label="📨 Inviter" onUse={markInvited} className={`btn ${inviteSpot ? "spotlight" : ""}`} />
         </div>
       </section>
 

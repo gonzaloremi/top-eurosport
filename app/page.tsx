@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { requireUser } from "@/lib/auth";
-import { getMyLeagues, getPredictions } from "@/lib/data";
+import { getMyLeagues, getPredictions, getOnboarding } from "@/lib/data";
 import { currentSeason, deadline, isLocked, now } from "@/lib/season";
 import { JoinCreate, LeagueTiles } from "./components/leagues";
 import { Jersey } from "./components/jersey";
@@ -13,6 +13,7 @@ export default async function Home() {
   const locked = isLocked(season);
   const [leagues, preds] = await Promise.all([getMyLeagues(user.id), getPredictions([user.id], season)]);
   const mine = preds.get(user.id);
+  const onb = await getOnboarding(user.id, season);
   const filled = mine ? mine.monde.slice(0, 10).filter((x) => x.name).length + mine.france.slice(0, 10).filter((x) => x.name).length : 0;
 
   return (
@@ -68,7 +69,7 @@ export default async function Home() {
 
         <div className="stack" style={{ gap: 22 }}>
           <Onboarding userId={user.id} />
-          <JoinCreate />
+          <JoinCreate highlightCreate={!locked && !onb.ownedCode} />
         </div>
       </div>
 

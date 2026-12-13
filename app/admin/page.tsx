@@ -58,6 +58,11 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
         <Link href="/admin/catalogue" className="pill">📚 Catalogue ({athletes.length})</Link>
       </div>
 
+      <details className="admin-fold" open={todo > 0}>
+        <summary>
+          <span className="grow">À vérifier</span>
+          <span className={`chip ${todo ? "wait" : "ok"}`}>{todo || "✔"}</span>
+        </summary>
       <section id="revue" className={`game ${todo ? "theme-yellow" : "theme-pitch"}`}>
         <div className="art" style={{ minHeight: 0 }}>
           <div className="kicker">À vérifier</div>
@@ -135,40 +140,13 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
           })}
         </div>
       </section>
+      </details>
 
-      <div className="section-title">
-        <div>
-          <div className="kicker">Verdict Eurosport</div>
-          <h2 style={{ fontSize: "2.2rem" }}>Tops 10 officiels</h2>
-        </div>
-        <nav className="season-switch">
-          {[now - 2, now - 1, now].map((s) => (
-            <Link key={s} href={`/admin?saison=${s}`} className={s === season ? "active" : ""}>
-              {s}
-            </Link>
-          ))}
-        </nav>
-      </div>
-      <Top10Form
-        key={season}
-        action={saveResults}
-        propose={proposeAthlete}
-        initial={results}
-        catalogue={lite}
-        submitLabel={`Enregistrer les tops 10 officiels ${season}`}
-        hidden={{ season }}
-      />
-
-      <section className="card" style={{ marginTop: 22 }}>
-        <div className="kicker">API lecture seule · /api/analytics</div>
-        <h2 style={{ marginBottom: 6 }}>Accès analytique</h2>
-        <p className="muted small" style={{ marginBottom: 12 }}>
-          Permet d&apos;interroger la base en SQL (vues sans mots de passe, transaction en lecture seule).
-          Générer un nouveau jeton révoque le précédent.
-        </p>
-        <TokenForm action={rotateAnalyticsToken} />
-      </section>
-
+      <details className="admin-fold" open={!!vue} id="joueurs-f">
+        <summary>
+          <span className="grow">Joueurs & ligues</span>
+          <span className="muted small">{users.length} comptes · {leagues.length} ligues</span>
+        </summary>
       <section className="card" id="joueurs">
         <nav className="season-switch" style={{ marginBottom: 12 }}>
           <Link href={`/admin?${new URLSearchParams(saison ? { saison } : {})}#joueurs`} className={!showLeagues ? "active" : ""}>
@@ -206,16 +184,21 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
         <>
         <div className="kicker">
           {users.length} comptes · {users.filter((u) => u.picks > 0).length} activés ·{" "}
-          {users.filter((u) => u.picks === 20).length} complets
+          {users.filter((u) => u.picks === 20).length} complet{users.filter((u) => u.picks === 20).length > 1 ? "s" : ""}
         </div>
-        <ul className="list-plain" style={{ marginTop: 10 }}>
+        <div className="player-list">
           {users.map((u) => (
-            <li key={u.id} style={{ flexWrap: "wrap", alignItems: "flex-start" }}>
-              <div style={{ minWidth: 160, flex: 1 }}>
-                <strong>{u.display_name}</strong> {u.is_admin && <span className="chip ok">admin</span>}
-                <div className="small muted">
-                  Prono {now} : {u.picks}/20 · {u.email ?? "pas d'e-mail"}
-                </div>
+            <details key={u.id} className="player-row">
+              <summary>
+                <span className="grow">
+                  <strong>{u.display_name}</strong> {u.is_admin && <span className="chip ok">admin</span>}
+                </span>
+                <span className={`chip ${u.picks === 20 ? "ok" : u.picks ? "wait" : "zero"}`}>{u.picks === 20 ? "✔ 20/20" : `${u.picks}/20`}</span>
+                <span className="muted small nowrap">{u.leagues.length} ligue{u.leagues.length > 1 ? "s" : ""}</span>
+              </summary>
+              <div className="player-detail">
+                <div className="small muted">{u.email ?? "pas d'e-mail"}</div>
+                <div className="small" style={{ fontWeight: 700, marginTop: 10 }}>Ligues</div>
                 <div className="row" style={{ gap: 6, marginTop: 6 }}>
                   {u.leagues.map((l) => (
                     <form key={l.id} action={adminRemoveMember} className="league-chip">
@@ -227,30 +210,82 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
                   ))}
                   {u.leagues.length === 0 && <span className="small muted">aucune ligue</span>}
                 </div>
-                <AdminAddMemberForm action={adminAddMember} userId={u.id} />
+                <AdminAddMemberForm
+                  action={adminAddMember}
+                  userId={u.id}
+                  leagues={leagues.filter((l) => !u.leagues.some((x) => x.id === l.id)).map((l) => ({ code: l.code, name: l.name }))}
+                />
+                {u.id !== me.id && (
+                  <div className="row" style={{ gap: 6, marginTop: 12 }}>
+                    <AdminResetForm action={adminResetLink} userId={u.id} />
+                    <form action={setAdmin}>
+                      <input type="hidden" name="userId" value={u.id} />
+                      <input type="hidden" name="value" value={u.is_admin ? "0" : "1"} />
+                      <button className="btn ghost">{u.is_admin ? "Retirer admin" : "Rendre admin"}</button>
+                    </form>
+                    <form action={adminDeleteUser}>
+                      <input type="hidden" name="userId" value={u.id} />
+                      <ConfirmButton className="btn ghost danger-text" message={`Supprimer définitivement le compte « ${u.display_name} » et ses pronos ?`}>
+                        Supprimer
+                      </ConfirmButton>
+                    </form>
+                  </div>
+                )}
               </div>
-              {u.id !== me.id && (
-                <div className="row" style={{ gap: 6 }}>
-                  <AdminResetForm action={adminResetLink} userId={u.id} />
-                  <form action={setAdmin}>
-                    <input type="hidden" name="userId" value={u.id} />
-                    <input type="hidden" name="value" value={u.is_admin ? "0" : "1"} />
-                    <button className="btn ghost">{u.is_admin ? "Retirer admin" : "Rendre admin"}</button>
-                  </form>
-                  <form action={adminDeleteUser}>
-                    <input type="hidden" name="userId" value={u.id} />
-                    <ConfirmButton className="btn ghost danger-text" message={`Supprimer définitivement le compte « ${u.display_name} » et ses pronos ?`}>
-                      Supprimer
-                    </ConfirmButton>
-                  </form>
-                </div>
-              )}
-            </li>
+            </details>
           ))}
-        </ul>
+        </div>
         </>
         )}
       </section>
+      </details>
+
+      <details className="admin-fold" open={!!saison}>
+        <summary>
+          <span className="grow">Tops 10 officiels</span>
+          <span className="muted small">{season}</span>
+        </summary>
+      <div className="section-title">
+        <div>
+          <div className="kicker">Verdict Eurosport</div>
+          <h2 style={{ fontSize: "2.2rem" }}>Tops 10 officiels</h2>
+        </div>
+        <nav className="season-switch">
+          {[now - 2, now - 1, now].map((s) => (
+            <Link key={s} href={`/admin?saison=${s}`} className={s === season ? "active" : ""}>
+              {s}
+            </Link>
+          ))}
+        </nav>
+      </div>
+      <Top10Form
+        key={season}
+        action={saveResults}
+        propose={proposeAthlete}
+        initial={results}
+        catalogue={lite}
+        submitLabel={`Enregistrer les tops 10 officiels ${season}`}
+        hidden={{ season }}
+      />
+      </details>
+
+      <details className="admin-fold">
+        <summary>
+          <span className="grow">Accès analytique</span>
+        </summary>
+      <section className="card" style={{ marginTop: 22 }}>
+        <div className="kicker">API lecture seule · /api/analytics</div>
+        <h2 style={{ marginBottom: 6 }}>Accès analytique</h2>
+        <p className="muted small" style={{ marginBottom: 12 }}>
+          Permet d&apos;interroger la base en SQL (vues sans mots de passe, transaction en lecture seule).
+          Générer un nouveau jeton révoque le précédent.
+        </p>
+        <TokenForm action={rotateAnalyticsToken} />
+      </section>
+      </details>
+
+
+
     </>
   );
 }

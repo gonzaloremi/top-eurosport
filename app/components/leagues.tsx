@@ -37,7 +37,7 @@ export function LeagueTiles({ leagues }: { leagues: League[] }) {
   );
 }
 
-export function JoinCreate() {
+export function JoinCreate({ highlightCreate = false }: { highlightCreate?: boolean }) {
   return (
     <>
           <section className="game theme-yellow">
@@ -53,7 +53,7 @@ export function JoinCreate() {
               />
             </div>
           </section>
-          <section className="game theme-pitch" id="creer">
+          <section className={`game theme-pitch ${highlightCreate ? "spotlight" : ""}`} id="creer">
             <div className="art" style={{ minHeight: 0 }}>
               <div className="kicker" style={{ color: "#c9f5d8" }}>Famille, potes, bureau…</div>
               <h2 style={{ fontSize: "2.2rem", marginBottom: 12 }}>Créer une ligue</h2>

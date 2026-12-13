@@ -386,12 +386,12 @@ export function Top10Form({
   );
 }
 
-export function CopyButton({ text, label, onUse }: { text: string; label: string; onUse?: () => Promise<void> }) {
+export function CopyButton({ text, label, onUse, className = "btn" }: { text: string; label: string; onUse?: () => Promise<void>; className?: string }) {
   const [done, setDone] = useState(false);
   return (
     <button
       type="button"
-      className="btn"
+      className={className}
       onClick={async () => {
         onUse?.().catch(() => {});
         try {
@@ -555,14 +555,20 @@ export function AdminResetForm({ action, userId }: { action: Action; userId: num
   );
 }
 
-/** Admin : ajouter un joueur à une ligue (code à 4 lettres). */
-export function AdminAddMemberForm({ action, userId }: { action: Action; userId: number }) {
+/** Admin : ajouter un joueur à une ligue (choisie par son nom). */
+export function AdminAddMemberForm({ action, userId, leagues }: { action: Action; userId: number; leagues: { code: string; name: string }[] }) {
   const [state, formAction] = useActionState(action, undefined);
+  if (leagues.length === 0) return null;
   return (
-    <form action={formAction} className="row" style={{ gap: 6, marginTop: 6 }}>
+    <form action={formAction} className="row" style={{ gap: 6, marginTop: 8 }}>
       <input type="hidden" name="userId" value={userId} />
-      <input name="code" placeholder="CODE" maxLength={4} minLength={4} required autoComplete="off" autoCapitalize="characters" style={{ width: 84, textTransform: "uppercase" }} aria-label="Code de ligue" />
-      <Submit className="btn ghost">+ Ligue</Submit>
+      <select name="code" required defaultValue="" aria-label="Ligue à rejoindre" style={{ flex: "1 1 180px", minWidth: 0 }}>
+        <option value="" disabled>Ajouter à une ligue…</option>
+        {leagues.map((l) => (
+          <option key={l.code} value={l.code}>{l.name}</option>
+        ))}
+      </select>
+      <Submit className="btn ghost">Ajouter</Submit>
       {state?.error && <small className="muted">{state.error}</small>}
       {state?.ok && <small className="muted">{state.ok}</small>}
     </form>

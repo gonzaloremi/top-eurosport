@@ -18,12 +18,11 @@ function focusFirst(e: React.MouseEvent) {
  * Affichage de la checklist. On garde en mémoire (localStorage) les étapes déjà vues cochées pour
  * animer celles qui viennent de passer, et afficher le message de fin une seule fois.
  */
-export function OnboardingView({ userId, steps, compact }: { userId: number; steps: Step[]; compact: boolean }) {
+export function OnboardingView({ userId, steps }: { userId: number; steps: Step[] }) {
   const key = `top10-onb-${userId}`;
   const mask = steps.map((s) => (s.done ? "1" : "0")).join("");
   const allDone = !mask.includes("0");
   const [just, setJust] = useState<number[]>([]); // étapes qui viennent d'être cochées
-  const [open, setOpen] = useState(false); // version compacte dépliée
   const [celebrate, setCelebrate] = useState(false);
 
   useEffect(() => {
@@ -40,12 +39,8 @@ export function OnboardingView({ userId, steps, compact }: { userId: number; ste
       setCelebrate(true);
       return;
     }
-    // On montre la coche dans la liste complète, puis on replie en douceur.
-    setOpen(true);
-    const t = setTimeout(() => {
-      setJust([]);
-      setOpen(false);
-    }, 2800);
+    // l'animation de la coche se joue, puis on la retire
+    const t = setTimeout(() => setJust([]), 2800);
     return () => clearTimeout(t);
   }, [key, mask, allDone]);
 
@@ -78,22 +73,6 @@ export function OnboardingView({ userId, steps, compact }: { userId: number; ste
         <p>Tu as toutes les clés en main pour être le meilleur pronostiqueur.</p>
         {list}
       </section>
-    );
-  }
-
-  if (compact && next > 0) {
-    return (
-      <details className="onboarding compact" open={open} onToggle={(e) => setOpen(e.currentTarget.open)}>
-        <summary>
-          <span className="tick" aria-hidden>{next + 1}</span>
-          <span className="grow">
-            <span className="muted small">Étape {next + 1}/{steps.length} · </span>
-            <span className="lbl">{steps[next].label}</span>
-          </span>
-          <span className="chev" aria-hidden>▾</span>
-        </summary>
-        <div className="onboarding-body">{list}</div>
-      </details>
     );
   }
 

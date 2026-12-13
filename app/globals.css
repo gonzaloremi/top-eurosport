@@ -861,3 +861,31 @@ form.hint-first section:first-of-type .pick:first-of-type .picker input:not([typ
 @keyframes bob { 0%, 100% { transform: none; } 50% { transform: translateY(3px); } }
 .onboarding .go.down { display: inline-block; animation: bob 1.2s ease-in-out infinite; color: var(--ink); font-weight: 700; }
 @media (prefers-reduced-motion: reduce) { form.hint-first .picker input, .onboarding .go.down { animation: none !important; } }
+
+/* Admin : sections repliables */
+.admin-fold { margin: 0 0 12px; border: 1px solid var(--line); border-radius: 18px; background: var(--surface); }
+.admin-fold > summary { display: flex; align-items: center; gap: 10px; padding: 14px 16px; cursor: pointer; list-style: none;
+  font-family: var(--display); text-transform: uppercase; font-size: 1.35rem; }
+.admin-fold > summary::-webkit-details-marker { display: none; }
+.admin-fold > summary::after { content: "▾"; color: var(--muted); font-family: var(--body); transition: transform .2s; }
+.admin-fold[open] > summary::after { transform: rotate(180deg); }
+.admin-fold > summary .muted, .admin-fold > summary .chip { font-family: var(--body); text-transform: none; font-size: 0.85rem; }
+.admin-fold[open] > :not(summary) { margin: 0 10px 12px; }
+.admin-fold[open] > .section-title { margin-top: 0; }
+.admin-fold > .card { border: 0; box-shadow: none; background: transparent; padding-top: 0; }
+
+/* Admin : liste des joueurs dépliable */
+.player-list { margin-top: 10px; }
+.player-row { border-top: 1px solid var(--surface-2); }
+.player-row > summary { display: flex; align-items: center; gap: 10px; padding: 11px 4px; cursor: pointer; list-style: none; }
+.player-row > summary::-webkit-details-marker { display: none; }
+.player-row > summary::after { content: "▾"; color: var(--muted); transition: transform .2s; }
+.player-row[open] > summary::after { transform: rotate(180deg); }
+.player-row[open] { background: var(--surface-2); border-radius: 12px; }
+.player-detail { padding: 0 10px 14px; }
+/* Checklist : l'élément de l'étape en cours s'illumine */
+@keyframes spotlight { 0%, 100% { box-shadow: 0 0 0 0 rgba(255, 205, 46, 0.85), 0 10px 30px -12px rgba(255, 205, 46, 0.6); } 55% { box-shadow: 0 0 0 9px rgba(255, 205, 46, 0), 0 10px 30px -12px rgba(255, 205, 46, 0.6); } }
+.game.spotlight { outline: 3px solid var(--yellow); outline-offset: 2px; animation: spotlight 1.8s ease-in-out infinite; }
+.btn.spotlight { animation: spotlight 1.8s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .game.spotlight, .btn.spotlight { animation: none; } }
+.player-row > summary .grow, .admin-fold > summary .grow { flex: 1; min-width: 0; }

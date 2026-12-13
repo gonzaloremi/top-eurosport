@@ -15,5 +15,5 @@ export async function Onboarding({ userId, compact = false }: { userId: number; 
     { done: !!o.ownedCode, label: "Crée ta ligue", href: "/ligues#creer" },
     { done: o.invited, label: "Invite tes potes", href: invite },
   ];
-  return <OnboardingView userId={userId} steps={steps} compact={compact} />;
+  return <OnboardingView userId={userId} steps={steps} />;
 }
