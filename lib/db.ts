@@ -102,6 +102,20 @@ async function createSchema(sql: Db) {
   const [invCol] = await sql`SELECT 1 FROM information_schema.columns
                              WHERE table_schema = current_schema() AND table_name = 'users' AND column_name = 'invited_at'`;
   if (!invCol) await sql.unsafe(`ALTER TABLE users ADD COLUMN invited_at TIMESTAMPTZ`);
+  const [mailCol] = await sql`SELECT 1 FROM information_schema.columns
+                              WHERE table_schema = current_schema() AND table_name = 'users' AND column_name = 'email'`;
+  if (!mailCol) {
+    await sql.unsafe(`ALTER TABLE users ADD COLUMN email TEXT`);
+    await sql.unsafe(`CREATE UNIQUE INDEX IF NOT EXISTS users_email_key ON users (lower(email)) WHERE email IS NOT NULL`);
+  }
+  await sql`
+    CREATE TABLE IF NOT EXISTS password_resets (
+      token_hash TEXT PRIMARY KEY,
+      user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      expires_at TIMESTAMPTZ NOT NULL,
+      used_at TIMESTAMPTZ,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+    )`;
   // ALTER seulement si nécessaire (un ALTER verrouille la table même quand la colonne existe)
   for (const table of ["predictions", "results"]) {
     const [col] = await sql`SELECT 1 FROM information_schema.columns
@@ -116,7 +130,7 @@ async function createSchema(sql: Db) {
     )`;
 }
 
-const BOOT_REV = "8"; // à incrémenter quand le schéma ou la logique d'initialisation change
+const BOOT_REV = "9"; // à incrémenter quand le schéma ou la logique d'initialisation change
 
 /**
  * Initialise la base au premier accès de chaque instance serveur (idempotent).

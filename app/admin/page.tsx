@@ -5,8 +5,8 @@ import { allAthletes, makeResolver, similarTo, toLite } from "@/lib/athletes";
 import { getResults } from "@/lib/data";
 import { currentSeason } from "@/lib/season";
 import { flag, genderLabel, search } from "@/lib/search";
-import { adminDeleteUser, adminRemoveMember, editAthlete, linkLegacy, mergeAthlete, proposeAthlete, rotateAnalyticsToken, saveResults, setAdmin } from "../actions";
-import { ConfirmButton, TokenForm, Top10Form } from "../components/forms";
+import { adminAddMember, adminDeleteUser, adminResetLink, adminRemoveMember, editAthlete, linkLegacy, mergeAthlete, proposeAthlete, rotateAnalyticsToken, saveResults, setAdmin } from "../actions";
+import { AdminAddMemberForm, AdminResetForm, ConfirmButton, TokenForm, Top10Form } from "../components/forms";
 
 export default async function Admin({ searchParams }: { searchParams: Promise<{ saison?: string }> }) {
   const me = await requireAdmin();
@@ -16,8 +16,8 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
   const [results, athletes, users, legacyRows] = await Promise.all([
     getResults(season),
     allAthletes(),
-    sql<{ id: number; display_name: string; is_admin: boolean; picks: number; leagues: { id: number; name: string; code: string }[] }[]>`
-      SELECT u.id, u.display_name, u.is_admin,
+    sql<{ id: number; display_name: string; email: string | null; is_admin: boolean; picks: number; leagues: { id: number; name: string; code: string }[] }[]>`
+      SELECT u.id, u.display_name, u.email, u.is_admin,
              (SELECT count(*)::int FROM predictions p WHERE p.user_id = u.id
                 AND p.season = ${now} AND p.position <= 10) AS picks,
              COALESCE((SELECT json_agg(json_build_object('id', l.id, 'name', l.name, 'code', l.code) ORDER BY l.name)
@@ -167,7 +167,9 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
             <li key={u.id} style={{ flexWrap: "wrap", alignItems: "flex-start" }}>
               <div style={{ minWidth: 160, flex: 1 }}>
                 <strong>{u.display_name}</strong> {u.is_admin && <span className="chip ok">admin</span>}
-                <div className="small muted">Prono {now} : {u.picks}/20</div>
+                <div className="small muted">
+                  Prono {now} : {u.picks}/20 · {u.email ?? "pas d'e-mail"}
+                </div>
                 <div className="row" style={{ gap: 6, marginTop: 6 }}>
                   {u.leagues.map((l) => (
                     <form key={l.id} action={adminRemoveMember} className="league-chip">
@@ -179,9 +181,11 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
                   ))}
                   {u.leagues.length === 0 && <span className="small muted">aucune ligue</span>}
                 </div>
+                <AdminAddMemberForm action={adminAddMember} userId={u.id} />
               </div>
               {u.id !== me.id && (
                 <div className="row" style={{ gap: 6 }}>
+                  <AdminResetForm action={adminResetLink} userId={u.id} />
                   <form action={setAdmin}>
                     <input type="hidden" name="userId" value={u.id} />
                     <input type="hidden" name="value" value={u.is_admin ? "0" : "1"} />

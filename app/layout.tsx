@@ -64,7 +64,15 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             <NavTabs />
           </div>
         )}
-        <main>{children}</main>
+        <main>
+          {user && !user.email && (
+            <Link href="/compte#email" className="alert email-nudge">
+              <span>📧 Ajoute ton e-mail pour pouvoir récupérer ton compte.</span>
+              <strong>Ajouter →</strong>
+            </Link>
+          )}
+          {children}
+        </main>
         <footer>
           <span>
             <b>3 pts</b> bonne place · <b>1 pt</b> dans le top 10 mal placé

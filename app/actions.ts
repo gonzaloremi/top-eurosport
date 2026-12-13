@@ -10,6 +10,8 @@ import { normalize, type Lite } from "@/lib/search";
 import { displayName, insertAthlete, mergeAthletes, toLite } from "@/lib/athletes";
 import { safeNext } from "@/lib/safe-next";
 import { cleanPseudo, isValidPseudo } from "@/lib/pseudo";
+import { cleanEmail, hashToken, isValidEmail, newToken, sendMail } from "@/lib/email";
+import { headers } from "next/headers";
 
 export type FormState = { error?: string; ok?: string } | undefined;
 
@@ -27,20 +29,24 @@ export async function register(_: FormState, fd: FormData): Promise<FormState> {
   const next = safeNext(str(fd, "next"));
   if (!isValidPseudo(displayName))
     return { error: "Pseudo : 2 à 20 caractères, minuscules, chiffres, _ - . (ex : jean_dupont)." };
+  const email = cleanEmail(str(fd, "email"));
+  if (!isValidEmail(email)) return { error: "Adresse e-mail invalide." };
   if (password.length < 4) return { error: "Mot de passe trop court (4 caractères minimum)." };
   const [exists] = await sql`SELECT 1 FROM users WHERE username = ${username}`;
   if (exists) return { error: "Ce pseudo est déjà pris." };
+  const [mailTaken] = await sql`SELECT 1 FROM users WHERE lower(email) = ${email}`;
+  if (mailTaken) return { error: "Un compte existe déjà avec cet e-mail. Connecte-toi (mot de passe oublié ? lien sous le formulaire)." };
   const hash = await bcrypt.hash(password, 10);
   let user;
   try {
     // le tout premier compte devient admin
     [user] = await sql`
-      INSERT INTO users (username, display_name, password_hash, is_admin, source)
-      VALUES (${username}, ${displayName}, ${hash}, NOT EXISTS (SELECT 1 FROM users),
+      INSERT INTO users (username, display_name, password_hash, email, is_admin, source)
+      VALUES (${username}, ${displayName}, ${hash}, ${email}, NOT EXISTS (SELECT 1 FROM users),
               ${str(fd, "src").toLowerCase().replace(/[^a-z0-9_-]/g, "").slice(0, 30) || null})
       RETURNING id`;
   } catch (e) {
-    if ((e as { code?: string }).code === "23505") return { error: "Ce pseudo est déjà pris." };
+    if ((e as { code?: string }).code === "23505") return { error: "Ce pseudo ou cet e-mail est déjà pris." };
     throw e;
   }
   await createSession(user.id);
@@ -49,12 +55,15 @@ export async function register(_: FormState, fd: FormData): Promise<FormState> {
 
 export async function login(_: FormState, fd: FormData): Promise<FormState> {
   await ensureSchema();
-  const username = cleanPseudo(str(fd, "name"));
+  const raw = str(fd, "name");
   const password = String(fd.get("password") ?? "");
   const next = safeNext(str(fd, "next"));
-  const [user] = await sql`SELECT id, password_hash FROM users WHERE username = ${username}`;
+  // on accepte le pseudo ou l'adresse e-mail
+  const [user] = raw.includes("@")
+    ? await sql`SELECT id, password_hash FROM users WHERE lower(email) = ${cleanEmail(raw)}`
+    : await sql`SELECT id, password_hash FROM users WHERE username = ${cleanPseudo(raw)}`;
   if (!user || !(await bcrypt.compare(password, user.password_hash)))
-    return { error: "Pseudo ou mot de passe incorrect." };
+    return { error: "Identifiant ou mot de passe incorrect." };
   await createSession(user.id);
   redirect(next);
 }
@@ -393,4 +402,86 @@ export async function changePassword(_: FormState, fd: FormData): Promise<FormSt
 export async function markInvited() {
   const user = await requireUser();
   await sql`UPDATE users SET invited_at = now() WHERE id = ${user.id} AND invited_at IS NULL`;
+}
+
+export async function changeEmail(_: FormState, fd: FormData): Promise<FormState> {
+  const user = await requireUser();
+  const email = cleanEmail(str(fd, "email"));
+  if (!isValidEmail(email)) return { error: "Adresse e-mail invalide." };
+  try {
+    await sql`UPDATE users SET email = ${email} WHERE id = ${user.id}`;
+  } catch (e) {
+    if ((e as { code?: string }).code === "23505") return { error: "Cette adresse est déjà utilisée par un autre compte." };
+    throw e;
+  }
+  revalidatePath("/", "layout");
+  return { ok: "E-mail enregistré." };
+}
+
+async function origin() {
+  const h = await headers();
+  return `${h.get("x-forwarded-proto") ?? "https"}://${h.get("host")}`;
+}
+
+/** Crée un lien de réinitialisation valable 1 h. */
+async function resetLink(userId: number) {
+  const { token, hash } = newToken();
+  await sql`INSERT INTO password_resets (token_hash, user_id, expires_at) VALUES (${hash}, ${userId}, now() + interval '1 hour')`;
+  return `${await origin()}/reinitialiser?t=${token}`;
+}
+
+export async function requestReset(_: FormState, fd: FormData): Promise<FormState> {
+  await ensureSchema();
+  const email = cleanEmail(str(fd, "email"));
+  if (!isValidEmail(email)) return { error: "Adresse e-mail invalide." };
+  const done = { ok: "Si un compte existe avec cette adresse, un e-mail vient de partir. Pense à regarder les spams." };
+  const [user] = await sql`SELECT id, username FROM users WHERE lower(email) = ${email}`;
+  if (!user) return done;
+  // 3 demandes max par heure et par compte
+  const [{ n }] = await sql`SELECT count(*)::int AS n FROM password_resets WHERE user_id = ${user.id} AND created_at > now() - interval '1 hour'`;
+  if (n >= 3) return done;
+  const link = await resetLink(user.id);
+  const sent = await sendMail(
+    email,
+    "Top10 · nouveau mot de passe",
+    `Salut ${user.username} !\n\nPour choisir un nouveau mot de passe, ouvre ce lien (valable 1 heure) :\n${link}\n\nTon pseudo : ${user.username}\n\nSi tu n'as rien demandé, ignore ce message.`
+  );
+  if (!sent) return { error: "L'envoi d'e-mails n'est pas encore activé. Demande à l'organisateur un lien de réinitialisation." };
+  return done;
+}
+
+export async function resetPassword(_: FormState, fd: FormData): Promise<FormState> {
+  await ensureSchema();
+  const token = str(fd, "t");
+  const password = String(fd.get("password") ?? "");
+  if (password.length < 4) return { error: "Mot de passe trop court (4 caractères minimum)." };
+  const [row] = await sql`
+    UPDATE password_resets SET used_at = now()
+    WHERE token_hash = ${hashToken(token)} AND used_at IS NULL AND expires_at > now()
+    RETURNING user_id`;
+  if (!row) return { error: "Lien expiré ou déjà utilisé. Refais une demande." };
+  await sql`UPDATE users SET password_hash = ${await bcrypt.hash(password, 10)} WHERE id = ${row.user_id}`;
+  await createSession(row.user_id);
+  redirect("/");
+}
+
+/** Admin : lien de réinitialisation à envoyer soi-même à un joueur. */
+export async function adminResetLink(_: FormState, fd: FormData): Promise<FormState> {
+  await requireAdmin();
+  const id = intId(str(fd, "user"));
+  const [u] = await sql`SELECT id FROM users WHERE id = ${id}`;
+  if (!u) return { error: "Joueur introuvable." };
+  return { ok: await resetLink(u.id) };
+}
+
+/** Admin : ajoute un joueur à une ligue par son code. */
+export async function adminAddMember(_: FormState, fd: FormData): Promise<FormState> {
+  await requireAdmin();
+  const userId = intId(str(fd, "userId"));
+  const code = str(fd, "code").toUpperCase();
+  const [league] = await sql`SELECT id, name FROM leagues WHERE code = ${code}`;
+  if (!league) return { error: `Code ${code || "?"} inconnu.` };
+  await sql`INSERT INTO league_members (league_id, user_id) VALUES (${league.id}, ${userId}) ON CONFLICT DO NOTHING`;
+  revalidatePath("/", "layout");
+  return { ok: `Ajouté à « ${league.name} ».` };
 }

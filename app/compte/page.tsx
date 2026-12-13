@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { requireUser } from "@/lib/auth";
-import { changePassword, changePseudo, logout } from "../actions";
-import { PasswordForm, PseudoForm } from "../components/forms";
+import { changeEmail, changePassword, changePseudo, logout } from "../actions";
+import { EmailForm, PasswordForm, PseudoForm } from "../components/forms";
 
 export default async function Compte() {
   const user = await requireUser();
@@ -27,6 +27,11 @@ export default async function Compte() {
       <section className="card">
         <h2 style={{ marginBottom: 12 }}>Pseudo</h2>
         <PseudoForm action={changePseudo} current={user.display_name} />
+      </section>
+
+      <section className="card" id="email">
+        <h2 style={{ marginBottom: 12 }}>E-mail</h2>
+        <EmailForm action={changeEmail} current={user.email} />
       </section>
 
       <section className="card">

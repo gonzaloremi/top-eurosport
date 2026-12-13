@@ -44,7 +44,7 @@ export function AuthForm({
       <input type="hidden" name="next" value={next} />
       {src && <input type="hidden" name="src" value={src} />}
       <label>
-        Pseudo
+        {mode === "login" ? "Pseudo ou e-mail" : "Pseudo"}
         <input
           name="name"
           required
@@ -61,6 +61,13 @@ export function AuthForm({
         />
         {mode === "register" && <small className="muted">Minuscules, chiffres, _ - . · 2 à 20 caractères</small>}
       </label>
+      {mode === "register" && (
+        <label>
+          E-mail
+          <input name="email" type="email" required autoComplete="email" autoCapitalize="none" inputMode="email" placeholder="toi@exemple.fr" />
+          <small className="muted">Pour récupérer ton compte si tu oublies ton mot de passe.</small>
+        </label>
+      )}
       <label>
         Mot de passe
         <input
@@ -474,6 +481,85 @@ export function PasswordForm({ action }: { action: Action }) {
       <div>
         <Submit className="btn ghost">Changer mon mot de passe</Submit>
       </div>
+    </form>
+  );
+}
+
+export function EmailForm({ action, current }: { action: Action; current: string | null }) {
+  const [state, formAction] = useActionState(action, undefined);
+  return (
+    <form action={formAction} className="stack">
+      <label>
+        E-mail
+        <input name="email" type="email" required defaultValue={current ?? ""} autoComplete="email" autoCapitalize="none" inputMode="email" placeholder="toi@exemple.fr" />
+        <small className="muted">Sert à récupérer ton compte si tu oublies ton mot de passe.</small>
+      </label>
+      <Feedback state={state} />
+      <div>
+        <Submit>{current ? "Changer mon e-mail" : "Enregistrer mon e-mail"}</Submit>
+      </div>
+    </form>
+  );
+}
+
+export function ForgotForm({ action }: { action: Action }) {
+  const [state, formAction] = useActionState(action, undefined);
+  if (state?.ok) return <p className="alert ok">{state.ok}</p>;
+  return (
+    <form action={formAction} className="stack">
+      <label>
+        E-mail du compte
+        <input name="email" type="email" required autoComplete="email" autoCapitalize="none" inputMode="email" placeholder="toi@exemple.fr" />
+      </label>
+      <Feedback state={state} />
+      <Submit className="btn big">Recevoir un lien</Submit>
+    </form>
+  );
+}
+
+export function ResetForm({ action, token }: { action: Action; token: string }) {
+  const [state, formAction] = useActionState(action, undefined);
+  return (
+    <form action={formAction} className="stack">
+      <input type="hidden" name="t" value={token} />
+      <label>
+        Nouveau mot de passe
+        <input name="password" type="password" required minLength={4} autoComplete="new-password" />
+      </label>
+      <Feedback state={state} />
+      <Submit className="btn big">Enregistrer et me connecter</Submit>
+    </form>
+  );
+}
+
+/** Admin : génère un lien de réinitialisation à envoyer soi-même. */
+export function AdminResetForm({ action, userId }: { action: Action; userId: number }) {
+  const [state, formAction] = useActionState(action, undefined);
+  if (state?.ok)
+    return (
+      <span className="row" style={{ gap: 6 }}>
+        <CopyButton text={state.ok} label="📋 Copier le lien (1 h)" />
+      </span>
+    );
+  return (
+    <form action={formAction} style={{ display: "inline" }}>
+      <input type="hidden" name="user" value={userId} />
+      <Submit className="btn link">🔑 Lien mot de passe</Submit>
+      {state?.error && <small className="muted"> {state.error}</small>}
+    </form>
+  );
+}
+
+/** Admin : ajouter un joueur à une ligue (code à 4 lettres). */
+export function AdminAddMemberForm({ action, userId }: { action: Action; userId: number }) {
+  const [state, formAction] = useActionState(action, undefined);
+  return (
+    <form action={formAction} className="row" style={{ gap: 6, marginTop: 6 }}>
+      <input type="hidden" name="userId" value={userId} />
+      <input name="code" placeholder="CODE" maxLength={4} minLength={4} required autoComplete="off" autoCapitalize="characters" style={{ width: 84, textTransform: "uppercase" }} aria-label="Code de ligue" />
+      <Submit className="btn ghost">+ Ligue</Submit>
+      {state?.error && <small className="muted">{state.error}</small>}
+      {state?.ok && <small className="muted">{state.ok}</small>}
     </form>
   );
 }

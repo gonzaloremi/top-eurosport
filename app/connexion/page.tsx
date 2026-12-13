@@ -64,7 +64,12 @@ export default async function Connexion({
         {isRegister ? (
           <AuthForm key="r" action={register} mode="register" next={next} src={src} />
         ) : (
-          <AuthForm key="l" action={login} mode="login" next={next} defaultName={u} />
+          <>
+            <AuthForm key="l" action={login} mode="login" next={next} defaultName={u} />
+            <p className="small" style={{ marginTop: 12, textAlign: "center" }}>
+              <Link href="/mot-de-passe-oublie">Mot de passe oublié ?</Link>
+            </p>
+          </>
         )}
       </section>
     </div>
