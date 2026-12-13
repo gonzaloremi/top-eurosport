@@ -89,7 +89,7 @@ export function OnboardingView({ userId, steps, compact }: { userId: number; ste
   }
 
   return (
-    <section className="onboarding" aria-label="Bien démarrer">
+    <section className="onboarding glow" aria-label="Bien démarrer">
       <div className="onboarding-head">
         <strong>Bien démarrer</strong>
         <span className="muted small">{n}/{steps.length}</span>

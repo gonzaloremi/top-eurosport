@@ -21,16 +21,18 @@ export default async function Pronos({ searchParams }: { searchParams: Promise<{
 
   return (
     <>
-      {welcomeAll && (
-        <p className="alert ok" style={{ margin: "6px 0 14px" }}>
-          🎉 Bienvenue ! Tu es dans le classement de tous les joueurs. Fais tes pronos avant le 21 décembre, tout
-          s&apos;enregistre tout seul.
-        </p>
-      )}
-      {welcome && (
-        <p className="alert ok" style={{ margin: "6px 0 14px" }}>
-          🎉 Bienvenue dans « {welcome.name} » ! Fais tes pronos, tout s&apos;enregistre tout seul.
-        </p>
+      {(welcomeAll || welcome) && (
+        <section className="game theme-night dots welcome-card">
+          <div className="rainbow-band" />
+          <div className="art" style={{ minHeight: 0 }}>
+            <div className="kicker">Bienvenue 🎉</div>
+            <h2 className="welcome-title">{welcome ? welcome.name : "Tu es dans la course"}</h2>
+            <p className="muted">
+              {welcome ? "Ta ligue t'attend. " : "Tu joues contre tous les joueurs. "}
+              Fais tes pronos, tout s&apos;enregistre tout seul.
+            </p>
+          </div>
+        </section>
       )}
       <div className="section-title" style={{ marginTop: 6, alignItems: "flex-end", flexWrap: "wrap" }}>
         <div>

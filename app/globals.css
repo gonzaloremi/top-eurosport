@@ -828,3 +828,29 @@ h2 .info-btn, h2 .info-btn[aria-haspopup] { font-size: 14px; }
 @media (max-width: 420px) { .timer { gap: 6px; } .timer .unit { min-width: 0; flex: 1 1 0; max-width: 76px; padding: 7px 4px 5px; } .timer .num { font-size: 2.2rem; } .timer .lbl { letter-spacing: 0.1em; } }
 .email-nudge { display: flex; justify-content: space-between; gap: 10px; align-items: center; margin: 6px 0 14px; text-decoration: none; color: var(--ink); background: var(--surface); border: 1px solid var(--line); }
 .email-nudge strong { white-space: nowrap; }
+
+/* ============ Accueil : carte de bienvenue + checklist animée ============ */
+@keyframes rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+.welcome-card { margin: 6px 0 16px; animation: rise 0.45s ease-out both; }
+.welcome-card .art { padding-top: 18px; padding-bottom: 18px; }
+.welcome-title { font-size: clamp(1.9rem, 8vw, 2.6rem); margin: 4px 0 6px; overflow-wrap: anywhere; }
+.welcome-card p { margin: 0; }
+@property --onb-a { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+.onboarding.glow {
+  border: 2px solid transparent;
+  background:
+    linear-gradient(var(--surface), var(--surface)) padding-box,
+    conic-gradient(from var(--onb-a), var(--blue), var(--red), var(--yellow), var(--green), var(--blue)) border-box;
+  animation: rise 0.45s 0.1s ease-out both, onb-spin 7s linear infinite;
+  box-shadow: 0 10px 30px -18px rgba(47, 91, 255, 0.45);
+}
+@keyframes onb-spin { to { --onb-a: 360deg; } }
+.onboarding.glow li { animation: rise 0.4s ease-out both; }
+.onboarding.glow li:nth-child(1) { animation-delay: 0.2s; }
+.onboarding.glow li:nth-child(2) { animation-delay: 0.3s; }
+.onboarding.glow li:nth-child(3) { animation-delay: 0.4s; }
+@keyframes tick-pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(255, 205, 46, 0.7); } 60% { box-shadow: 0 0 0 7px rgba(255, 205, 46, 0); } }
+.onboarding li.next:not(.just) .tick { animation: tick-pulse 1.8s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .welcome-card, .onboarding.glow, .onboarding.glow li, .onboarding li.next .tick { animation: none !important; }
+}
