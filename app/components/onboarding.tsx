@@ -12,7 +12,7 @@ export async function Onboarding({ userId, compact = false }: { userId: number; 
     compact
       ? { done: o.picks > 0, label: "Choisis ton n°1 juste en dessous", href: "#saisie", down: true }
       : { done: o.picks > 0, label: "Fais ton premier prono", href: "/pronos" },
-    { done: !!o.ownedCode, label: "Crée ta ligue", href: "/ligues#creer" },
+    { done: !!o.ownedCode, label: "Crée ta propre ligue", href: "/ligues#creer" },
     { done: o.invited, label: "Invite tes potes", href: invite },
   ];
   return <OnboardingView userId={userId} steps={steps} />;

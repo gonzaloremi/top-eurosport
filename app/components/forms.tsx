@@ -560,17 +560,17 @@ export function AdminAddMemberForm({ action, userId, leagues }: { action: Action
   const [state, formAction] = useActionState(action, undefined);
   if (leagues.length === 0) return null;
   return (
-    <form action={formAction} className="row" style={{ gap: 6, marginTop: 8 }}>
+    <form action={formAction} className="add-league">
       <input type="hidden" name="userId" value={userId} />
-      <select name="code" required defaultValue="" aria-label="Ligue à rejoindre" style={{ flex: "1 1 180px", minWidth: 0 }}>
-        <option value="" disabled>Ajouter à une ligue…</option>
+      <select name="code" required defaultValue="" aria-label="Ligue à rejoindre" className="nice-select">
+        <option value="" disabled>Choisir une ligue…</option>
         {leagues.map((l) => (
           <option key={l.code} value={l.code}>{l.name}</option>
         ))}
       </select>
-      <Submit className="btn ghost">Ajouter</Submit>
-      {state?.error && <small className="muted">{state.error}</small>}
-      {state?.ok && <small className="muted">{state.ok}</small>}
+      <Submit className="btn">+ Ajouter</Submit>
+      {state?.error && <small className="muted full">{state.error}</small>}
+      {state?.ok && <small className="muted full">✔ {state.ok}</small>}
     </form>
   );
 }

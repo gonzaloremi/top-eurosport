@@ -7,6 +7,7 @@ import { Onboarding } from "../components/onboarding";
 export default async function MesLigues() {
   const user = await requireUser();
   const [leagues, onb] = await Promise.all([getMyLeagues(user.id), getOnboarding(user.id, currentSeason())]);
+  const needLeague = !isLocked(currentSeason()) && !onb.ownedCode;
   return (
     <>
       <div className="section-title" style={{ marginTop: 6 }}>
@@ -14,10 +15,21 @@ export default async function MesLigues() {
         <span className="kicker">{leagues.length} ligue{leagues.length > 1 ? "s" : ""}</span>
       </div>
       <Onboarding userId={user.id} />
-      <LeagueTiles leagues={leagues} />
-      <div className="grid2">
-        <JoinCreate highlightCreate={!isLocked(currentSeason()) && !onb.ownedCode} />
-      </div>
+      {needLeague ? (
+        <>
+          <div className="grid2">
+            <JoinCreate highlightCreate />
+          </div>
+          {leagues.length > 0 && <LeagueTiles leagues={leagues} />}
+        </>
+      ) : (
+        <>
+          <LeagueTiles leagues={leagues} />
+          <div className="grid2">
+            <JoinCreate />
+          </div>
+        </>
+      )}
     </>
   );
 }

@@ -145,7 +145,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
       <details className="admin-fold" open={!!vue} id="joueurs-f">
         <summary>
           <span className="grow">Joueurs & ligues</span>
-          <span className="muted small">{users.length} comptes · {leagues.length} ligues</span>
+          <span className="muted small">{users.length} compte{users.length > 1 ? "s" : ""} · {leagues.length} ligue{leagues.length > 1 ? "s" : ""}</span>
         </summary>
       <section className="card" id="joueurs">
         <nav className="season-switch" style={{ marginBottom: 12 }}>
@@ -159,7 +159,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
         {showLeagues ? (
           <>
             <div className="kicker">
-              {leagues.length} ligues · {leagueAvg} joueurs en moyenne · max {leagueMax?.members.length ?? 0}
+              {leagues.length} ligue{leagues.length > 1 ? "s" : ""} · {leagueAvg} joueurs en moyenne · max {leagueMax?.members.length ?? 0}
               {leagueMax ? ` (${leagueMax.name})` : ""}
             </div>
             <ul className="list-plain" style={{ marginTop: 10 }}>
