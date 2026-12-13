@@ -854,3 +854,10 @@ h2 .info-btn, h2 .info-btn[aria-haspopup] { font-size: 14px; }
 @media (prefers-reduced-motion: reduce) {
   .welcome-card, .onboarding.glow, .onboarding.glow li, .onboarding li.next .tick { animation: none !important; }
 }
+
+/* Aucun prono encore : on montre où commencer */
+@keyframes field-pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(255, 205, 46, 0.75); } 60% { box-shadow: 0 0 0 7px rgba(255, 205, 46, 0); } }
+form.hint-first section:first-of-type .pick:first-of-type .picker input:not([type=hidden]) { animation: field-pulse 1.8s ease-in-out infinite; border-color: var(--yellow-deep); }
+@keyframes bob { 0%, 100% { transform: none; } 50% { transform: translateY(3px); } }
+.onboarding .go.down { display: inline-block; animation: bob 1.2s ease-in-out infinite; color: var(--ink); font-weight: 700; }
+@media (prefers-reduced-motion: reduce) { form.hint-first .picker input, .onboarding .go.down { animation: none !important; } }

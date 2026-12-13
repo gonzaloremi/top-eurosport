@@ -271,7 +271,12 @@ export function Top10Form({
     return res;
   };
   return (
-    <form ref={formRef} action={formAction} className="stack" style={{ gap: 0 }}>
+    <form
+      ref={formRef}
+      action={formAction}
+      className={`stack ${autoSave && !disabled && !values.monde.some((v) => v.name) && !values.france.some((v) => v.name) ? "hint-first" : ""}`}
+      style={{ gap: 0 }}
+    >
       {hidden &&
         Object.entries(hidden).map(([k, v]) => <input key={k} type="hidden" name={k} value={v} />)}
       <div className="grid2">

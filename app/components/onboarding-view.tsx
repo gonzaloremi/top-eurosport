@@ -3,7 +3,16 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
-type Step = { done: boolean; label: string; href: string };
+type Step = { done: boolean; label: string; href: string; down?: boolean };
+
+/** Descend jusqu'à la 1re case et y met le curseur (ce qui ouvre les suggestions). */
+function focusFirst(e: React.MouseEvent) {
+  const input = document.querySelector<HTMLInputElement>("#saisie ~ form .picker input:not([type=hidden])");
+  if (!input) return;
+  e.preventDefault();
+  input.scrollIntoView({ behavior: "smooth", block: "center" });
+  setTimeout(() => input.focus(), 350);
+}
 
 /**
  * Affichage de la checklist. On garde en mémoire (localStorage) les étapes déjà vues cochées pour
@@ -47,10 +56,10 @@ export function OnboardingView({ userId, steps, compact }: { userId: number; ste
     <ol>
       {steps.map((s, i) => (
         <li key={s.label} className={`${s.done ? "done" : i === next ? "next" : ""} ${just.includes(i) ? "just" : ""}`}>
-          <Link href={s.href}>
+          <Link href={s.href} onClick={s.down && !s.done ? focusFirst : undefined}>
             <span className="tick" aria-hidden>{s.done ? "✓" : i + 1}</span>
             <span className="grow"><span className="txt">{s.label}</span></span>
-            {!s.done && <span className="go" aria-hidden>→</span>}
+            {!s.done && <span className={`go ${s.down ? "down" : ""}`} aria-hidden>{s.down ? "↓" : "→"}</span>}
           </Link>
         </li>
       ))}
