@@ -952,3 +952,4 @@ form.hint-first section:first-of-type .pick:first-of-type .picker input:not([typ
 @media (prefers-reduced-motion: reduce) { .wordmark .snow i { display: none; } .wordmark .drift { animation: none; } }
 .wordmark .dot { position: relative; z-index: 1; }
 .install-btn { margin-bottom: 18px; }
+.install-copy { color: var(--night-muted) !important; align-self: center; font-size: 0.8rem !important; }

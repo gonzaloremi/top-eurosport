@@ -103,6 +103,7 @@ async function createSchema(sql: Db) {
                              WHERE table_schema = current_schema() AND table_name = 'users' AND column_name = 'invited_at'`;
   if (!invCol) await sql.unsafe(`ALTER TABLE users ADD COLUMN invited_at TIMESTAMPTZ`);
   await sql.unsafe(`ALTER TABLE users ADD COLUMN IF NOT EXISTS onboarding_closed_at TIMESTAMPTZ`);
+  await sql.unsafe(`ALTER TABLE users ADD COLUMN IF NOT EXISTS installed_at TIMESTAMPTZ`);
   const [mailCol] = await sql`SELECT 1 FROM information_schema.columns
                               WHERE table_schema = current_schema() AND table_name = 'users' AND column_name = 'email'`;
   if (!mailCol) {
@@ -116,6 +117,14 @@ async function createSchema(sql: Db) {
       expires_at TIMESTAMPTZ NOT NULL,
       used_at TIMESTAMPTZ,
       created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+    )`;
+  // Passage de session Messenger/Facebook → Chrome/Safari (lien à usage unique, 15 min)
+  await sql`
+    CREATE TABLE IF NOT EXISTS login_handoffs (
+      token_hash TEXT PRIMARY KEY,
+      user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      expires_at TIMESTAMPTZ NOT NULL,
+      used_at TIMESTAMPTZ
     )`;
   // ALTER seulement si nécessaire (un ALTER verrouille la table même quand la colonne existe)
   for (const table of ["predictions", "results"]) {
@@ -131,7 +140,7 @@ async function createSchema(sql: Db) {
     )`;
 }
 
-const BOOT_REV = "10"; // à incrémenter quand le schéma ou la logique d'initialisation change
+const BOOT_REV = "12"; // à incrémenter quand le schéma ou la logique d'initialisation change
 
 /**
  * Initialise la base au premier accès de chaque instance serveur (idempotent).

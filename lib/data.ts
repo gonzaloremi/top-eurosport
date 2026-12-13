@@ -123,14 +123,15 @@ export async function getCatalogLite(viewer?: { id: number; is_admin: boolean })
 /** État de la checklist d'accueil (saison en cours, top 10 uniquement). */
 export async function getOnboarding(userId: number, season: number) {
   await ensureSchema();
-  const [r] = await sql<{ picks: number; owned: string | null; friends: boolean; invited: boolean; closed: boolean }[]>`
+  const [r] = await sql<{ picks: number; owned: string | null; friends: boolean; invited: boolean; closed: boolean; installed: boolean }[]>`
     SELECT
       (SELECT count(*)::int FROM predictions p WHERE p.user_id = u.id AND p.season = ${season} AND p.position <= 10 AND p.athlete <> '') AS picks,
       (SELECT l.code FROM leagues l WHERE l.owner_id = u.id ORDER BY l.created_at LIMIT 1) AS owned,
       EXISTS (SELECT 1 FROM leagues l JOIN league_members m ON m.league_id = l.id
               WHERE l.owner_id = u.id AND m.user_id <> u.id) AS friends,
       u.invited_at IS NOT NULL AS invited,
-      u.onboarding_closed_at IS NOT NULL AS closed
+      u.onboarding_closed_at IS NOT NULL AS closed,
+      u.installed_at IS NOT NULL AS installed
     FROM users u WHERE u.id = ${userId}`;
   return {
     picks: r?.picks ?? 0,
@@ -138,6 +139,8 @@ export async function getOnboarding(userId: number, season: number) {
     invited: !!r && (r.invited || r.friends),
     /** Le joueur a fermé la checklist : plus de guidage nulle part. */
     closed: !!r?.closed,
+    /** L'app a été installée (ou ouverte depuis l'écran d'accueil). */
+    installed: !!r?.installed,
   };
 }
 

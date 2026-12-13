@@ -404,6 +404,13 @@ export async function markInvited() {
   await sql`UPDATE users SET invited_at = now() WHERE id = ${user.id} AND invited_at IS NULL`;
 }
 
+/** L'app est installée sur l'écran d'accueil (étape 4 de la checklist). */
+export async function markInstalled() {
+  const user = await requireUser();
+  await sql`UPDATE users SET installed_at = now() WHERE id = ${user.id} AND installed_at IS NULL`;
+  revalidatePath("/", "layout");
+}
+
 /** Ferme la checklist « Bien démarrer » pour de bon. */
 export async function closeOnboarding() {
   const user = await requireUser();
@@ -470,6 +477,19 @@ export async function resetPassword(_: FormState, fd: FormData): Promise<FormSta
   await sql`UPDATE users SET password_hash = ${await bcrypt.hash(password, 10)} WHERE id = ${row.user_id}`;
   await createSession(row.user_id);
   redirect("/");
+}
+
+/**
+ * Lien à usage unique (15 min) pour retrouver sa session en sortant du navigateur de
+ * Messenger/Facebook/Instagram vers Chrome ou Safari, où l'app peut s'installer.
+ */
+export async function createHandoff(): Promise<string> {
+  const user = await requireUser();
+  const { token, hash } = newToken();
+  await sql`DELETE FROM login_handoffs WHERE expires_at < now()`;
+  await sql`INSERT INTO login_handoffs (token_hash, user_id, expires_at)
+            VALUES (${hash}, ${user.id}, now() + interval '15 minutes')`;
+  return token;
 }
 
 /** Admin : lien de réinitialisation à envoyer soi-même à un joueur. */

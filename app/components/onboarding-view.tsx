@@ -4,8 +4,9 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
 import { closeOnboarding } from "../actions";
+import { openInstall } from "./install-prompt";
 
-type Step = { done: boolean; label: string; href: string; down?: boolean };
+type Step = { done: boolean; label: string; href: string; down?: boolean; install?: boolean };
 
 /** Descend jusqu'à la 1re case et y met le curseur (ce qui ouvre les suggestions). */
 function focusFirst(e: React.MouseEvent) {
@@ -63,7 +64,21 @@ export function OnboardingView({ userId, steps }: { userId: number; steps: Step[
     <ol>
       {steps.map((s, i) => (
         <li key={s.label} className={`${s.done ? "done" : i === next ? "next" : ""} ${just.includes(i) ? "just" : ""}`}>
-          <Link href={s.href} onClick={s.down && !s.done ? focusFirst : undefined}>
+          <Link
+            href={s.href}
+            onClick={
+              s.done
+                ? undefined
+                : s.down
+                  ? focusFirst
+                  : s.install
+                    ? (e) => {
+                        e.preventDefault();
+                        openInstall();
+                      }
+                    : undefined
+            }
+          >
             <span className="tick" aria-hidden>{s.done ? "✓" : i + 1}</span>
             <span className="grow"><span className="txt">{s.label}</span></span>
             {!s.done && <span className={`go ${s.down ? "down" : ""}`} aria-hidden>{s.down ? "↓" : "→"}</span>}

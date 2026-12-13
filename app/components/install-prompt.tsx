@@ -2,6 +2,7 @@
 
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
+import { createHandoff, markInstalled } from "../actions";
 
 type BIPEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> };
 type Mode = "android" | "android-manual" | "ios" | "inapp-ios" | "inapp-android";
@@ -24,10 +25,20 @@ export function isInAppBrowser(ua: string) {
   return /FBAN|FBAV|FB_IAB|FBIOS|FB4A|Messenger|Instagram|musical_ly|TikTok|Snapchat|LinkedInApp|Line\//i.test(ua);
 }
 
-/** Lien qui rouvre la page de connexion (pseudo prérempli) dans le vrai navigateur. */
-function targetUrl(pseudo?: string) {
+/**
+ * Lien qui rouvre l'app dans le vrai navigateur : avec un jeton à usage unique, le joueur y arrive
+ * déjà connecté ; sinon page de connexion (pseudo prérempli). Dans les deux cas l'installation est proposée.
+ */
+function targetUrl(pseudo?: string, token?: string | null) {
+  if (token) {
+    const u = new URL("/relais", location.origin);
+    u.searchParams.set("t", token);
+    if (pseudo) u.searchParams.set("u", pseudo);
+    return u;
+  }
   const u = new URL("/connexion", location.origin);
-  u.searchParams.set("next", "/pronos");
+  u.searchParams.set("next", "/pronos?installer=1");
+  u.searchParams.set("installer", "1");
   if (pseudo) u.searchParams.set("u", pseudo);
   return u;
 }
@@ -44,16 +55,33 @@ export function isStandalone() {
   );
 }
 
-export function InstallPrompt({ pseudo, onboarded = false }: { pseudo?: string; onboarded?: boolean }) {
+export function InstallPrompt({ pseudo, picked = false }: { pseudo?: string; picked?: boolean }) {
   const [mode, setMode] = useState<Mode | null>(null);
   const [evt, setEvt] = useState<BIPEvent | null>(null);
   const [copied, setCopied] = useState(false);
+  const [handoff, setHandoff] = useState<string | null>(null);
 
   const path = usePathname();
 
   useEffect(() => {
     if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
-    if (isStandalone()) return;
+    if (isStandalone()) {
+      // Ouverte depuis l'écran d'accueil : l'étape « Installe l'app » se coche (une fois par joueur).
+      if (pseudo) {
+        const k = `top10-installed-${pseudo}`;
+        let seen = false;
+        try {
+          seen = localStorage.getItem(k) === "1";
+        } catch {}
+        if (!seen)
+          markInstalled().then(() => {
+            try {
+              localStorage.setItem(k, "1");
+            } catch {}
+          }, () => {});
+      }
+      return;
+    }
     const ua = navigator.userAgent;
     const isIOS = /iPhone|iPad|iPod/.test(ua) || (ua.includes("Mac") && "ontouchend" in document);
     const isMobile = isIOS || /Android|Mobi/.test(ua);
@@ -73,7 +101,10 @@ export function InstallPrompt({ pseudo, onboarded = false }: { pseudo?: string; 
       setMode(best());
     };
     if (w.__bip) setEvt(w.__bip);
-    const onInstalled = () => setMode(null);
+    const onInstalled = () => {
+      setMode(null);
+      if (pseudo) markInstalled().catch(() => {});
+    };
     addEventListener("top10-bip", onBIP);
     addEventListener("top10-install", onAsk);
     addEventListener("appinstalled", onInstalled);
@@ -83,18 +114,51 @@ export function InstallPrompt({ pseudo, onboarded = false }: { pseudo?: string; 
       removeEventListener("appinstalled", onInstalled);
     };
 
-    if (!isMobile || !pseudo || path.startsWith("/connexion")) return cleanup;
-    if (inApp) {
-      // Navigateur Facebook/Messenger/Instagram : on laisse d'abord jouer (checklist terminée ou fermée).
-      if (!onboarded || dismissedRecently(3)) return cleanup;
-    } else if (dismissedRecently(2)) return cleanup;
-    // Dès qu'on est connecté : on propose l'app après un court instant, sans attendre Chrome.
-    const t = setTimeout(() => setMode(best()), inApp ? 1500 : 2500);
+    // Arrivée depuis Messenger & co. (« Installer l'app ») : on propose tout de suite, sans condition.
+    const params = new URLSearchParams(location.search);
+    if (params.has("installer") && !inApp) {
+      params.delete("installer");
+      const q = params.toString();
+      history.replaceState(history.state, "", location.pathname + (q ? `?${q}` : "") + location.hash);
+      const t = setTimeout(() => setMode(best()), 400);
+      return () => {
+        clearTimeout(t);
+        cleanup();
+      };
+    }
+
+    // Proposée une fois le 1er prono saisi (étape 2 de la checklist), sans attendre Chrome.
+    if (!isMobile || !pseudo || !picked || path.startsWith("/connexion")) return cleanup;
+    if (dismissedRecently(inApp ? 3 : 2)) return cleanup;
+    // On laisse la coche de l'étape 1 s'animer, et on n'interrompt pas une saisie en cours :
+    // le pop-up arrive quand plus aucun champ n'est actif.
+    const start = Date.now();
+    let idleSince = 0;
+    const iv = setInterval(() => {
+      const el = document.activeElement;
+      const busy =
+        (el instanceof HTMLInputElement && el.type !== "hidden") ||
+        el instanceof HTMLTextAreaElement ||
+        el instanceof HTMLSelectElement ||
+        !!document.querySelector(".modal-card");
+      if (busy) idleSince = 0;
+      else if (!idleSince) idleSince = Date.now();
+      if (idleSince && Date.now() - idleSince >= 1200 && Date.now() - start >= 1800) {
+        clearInterval(iv);
+        setMode((m) => m ?? best());
+      }
+    }, 300);
     return () => {
-      clearTimeout(t);
+      clearInterval(iv);
       cleanup();
     };
-  }, [pseudo, onboarded, path]);
+  }, [pseudo, picked, path]);
+
+  // Le jeton est préparé dès l'affichage : le tap sur « Installer l'app » part sans attendre.
+  useEffect(() => {
+    if ((mode === "inapp-ios" || mode === "inapp-android") && pseudo && !handoff)
+      createHandoff().then(setHandoff, () => {});
+  }, [mode, pseudo, handoff]);
 
   function close() {
     try {
@@ -104,7 +168,8 @@ export function InstallPrompt({ pseudo, onboarded = false }: { pseudo?: string; 
   }
 
   function openExternal() {
-    const u = targetUrl(pseudo);
+    const u = targetUrl(pseudo, handoff);
+    setHandoff(null); // usage unique : un nouveau sera préparé si besoin
     if (mode === "inapp-android") {
       const fallback = encodeURIComponent(u.href);
       location.href = `intent://${u.host}${u.pathname}${u.search}#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=${fallback};end`;
@@ -125,7 +190,6 @@ export function InstallPrompt({ pseudo, onboarded = false }: { pseudo?: string; 
 
   if (!mode) return null;
   const inApp = mode === "inapp-ios" || mode === "inapp-android";
-  const browser = mode === "inapp-android" ? "Chrome" : "Safari";
   return (
     <div className={`install-sheet${inApp ? " compact" : ""}`} role="dialog" aria-label="Installer l'application">
       {inApp && (
@@ -135,11 +199,9 @@ export function InstallPrompt({ pseudo, onboarded = false }: { pseudo?: string; 
       )}
       <img src="/icon-192.png" alt="" width={56} height={56} />
       <div className="grow">
-        <strong>{inApp ? "Installe l'app" : "Installe Top10 sur ton téléphone"}</strong>
+        <strong>{inApp ? "Installe l'app Top10" : "Installe Top10 sur ton téléphone"}</strong>
         {inApp ? (
-          <p>
-            Ouvre-la d&apos;abord dans {browser}. Sinon : <b>⋯</b> → <b>Ouvrir dans le navigateur</b>.
-          </p>
+          <p>Accès en un tap depuis ton écran d&apos;accueil, comme une vraie app.</p>
         ) : mode === "android" ? (
           <p>Accès en un tap depuis l&apos;écran d&apos;accueil, comme une vraie app.</p>
         ) : mode === "android-manual" ? (
@@ -158,10 +220,10 @@ export function InstallPrompt({ pseudo, onboarded = false }: { pseudo?: string; 
         {inApp && (
           <>
             <button className="btn" onClick={openExternal}>
-              Ouvrir dans {browser}
+              📲 Installer l&apos;app
             </button>
-            <button className="btn ghost" onClick={copy}>
-              {copied ? "Lien copié ✔" : "Copier le lien"}
+            <button className="btn link install-copy" onClick={copy}>
+              {copied ? "Lien copié ✔ colle-le dans ton navigateur" : "Ça ne s'ouvre pas ? Copier le lien"}
             </button>
           </>
         )}
