@@ -197,7 +197,7 @@ export function InstallPrompt({ pseudo, picked = false }: { pseudo?: string; pic
           ×
         </button>
       )}
-      <img src="/icon-192.png" alt="" width={56} height={56} />
+      <img src="/icon-192.png?v=2" alt="" width={56} height={56} />
       <div className="grow">
         <strong>{inApp ? "Installe l'app Top10" : "Installe Top10 sur ton téléphone"}</strong>
         {inApp ? (
