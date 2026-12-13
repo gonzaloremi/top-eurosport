@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { requireUser } from "@/lib/auth";
-import { getMyLeagues, getPredictions, getOnboarding } from "@/lib/data";
+import { getMyLeagues, getPredictions, getOnboarding, onboardingNext } from "@/lib/data";
+import { isMobileRequest } from "@/lib/device";
 import { currentSeason, deadline, isLocked, now } from "@/lib/season";
 import { JoinCreate, LeagueTiles } from "./components/leagues";
 import { Jersey } from "./components/jersey";
@@ -69,7 +70,7 @@ export default async function Home() {
 
         <div className="stack" style={{ gap: 22 }}>
           <Onboarding userId={user.id} />
-          <JoinCreate highlightCreate={!locked && !onb.ownedCode && !onb.closed} />
+          <JoinCreate createFirst={!locked && !onb.ownedCode && !onb.closed} spotlight={!locked && onboardingNext(onb, await isMobileRequest()) === "league"} />
         </div>
       </div>
 

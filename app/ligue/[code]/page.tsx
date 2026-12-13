@@ -3,7 +3,8 @@ import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { sql } from "@/lib/db";
-import { computeStandings, getLeague, getMembers, getOnboarding, hasResults } from "@/lib/data";
+import { computeStandings, getLeague, getMembers, getOnboarding, hasResults, onboardingNext } from "@/lib/data";
+import { isMobileRequest } from "@/lib/device";
 import { currentSeason, isLocked, timeLeft } from "@/lib/season";
 import { rankBy, type Standing } from "@/lib/scoring";
 import { leaveLeague, markInvited } from "../../actions";
@@ -31,7 +32,7 @@ export default async function LeaguePage({
   const isMember = members.some((m) => m.id === user.id);
   // checklist : tant que le créateur n'a invité personne, le bouton Inviter s'illumine
   const onb = league.owner_id === user.id && !isLocked(currentSeason()) ? await getOnboarding(user.id, currentSeason()) : null;
-  const inviteSpot = !!onb && !onb.invited && !onb.closed;
+  const inviteSpot = !!onb && onboardingNext(onb, await isMobileRequest()) === "invite";
   if (!isMember && !user.is_admin) redirect(`/rejoindre/${league.code}`);
 
   const now = currentSeason();

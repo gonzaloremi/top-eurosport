@@ -37,7 +37,7 @@ export function LeagueTiles({ leagues }: { leagues: League[] }) {
   );
 }
 
-export function JoinCreate({ highlightCreate = false }: { highlightCreate?: boolean }) {
+export function JoinCreate({ createFirst = false, spotlight = false }: { createFirst?: boolean; spotlight?: boolean }) {
   const join = (
           <section className="game theme-yellow">
             <div className="art" style={{ minHeight: 0 }}>
@@ -54,7 +54,7 @@ export function JoinCreate({ highlightCreate = false }: { highlightCreate?: bool
           </section>
   );
   const create = (
-          <section className={`game theme-pitch ${highlightCreate ? "spotlight" : ""}`} id="creer">
+          <section className={`game theme-pitch ${spotlight ? "spotlight" : ""}`} id="creer">
             <div className="art" style={{ minHeight: 0 }}>
               <div className="kicker" style={{ color: "#c9f5d8" }}>Famille, potes, bureau…</div>
               <h2 style={{ fontSize: "2.2rem", marginBottom: 12 }}>Créer une ligue</h2>
@@ -69,7 +69,7 @@ export function JoinCreate({ highlightCreate = false }: { highlightCreate?: bool
           </section>
   );
   // tant que le joueur n'a pas sa ligue, « Créer » passe en premier
-  return highlightCreate ? (
+  return createFirst ? (
     <>
       {create}
       {join}

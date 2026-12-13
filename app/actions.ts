@@ -50,7 +50,8 @@ export async function register(_: FormState, fd: FormData): Promise<FormState> {
     throw e;
   }
   await createSession(user.id);
-  redirect(next);
+  // Nouvel inscrit : directement sur ses pronos, avec la carte de bienvenue
+  redirect(next === "/" || next === "/pronos" ? "/pronos?bienvenue=tous" : next);
 }
 
 export async function login(_: FormState, fd: FormData): Promise<FormState> {

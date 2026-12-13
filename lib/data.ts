@@ -144,6 +144,19 @@ export async function getOnboarding(userId: number, season: number) {
   };
 }
 
+/**
+ * Étape en cours de la checklist (celle qui s'illumine) — même ordre que la checklist :
+ * prono → app (téléphone) → ligue → invitations. null si tout est fait ou la checklist fermée.
+ */
+export function onboardingNext(o: Awaited<ReturnType<typeof getOnboarding>>, mobile: boolean) {
+  if (o.closed) return null;
+  if (!o.picks) return "prono" as const;
+  if (mobile && !o.installed) return "install" as const;
+  if (!o.ownedCode) return "league" as const;
+  if (!o.invited) return "invite" as const;
+  return null;
+}
+
 /** Les 3 étapes de « Bien démarrer » sont faites (ou la checklist a été fermée). */
 export function onboardingDone(o: Awaited<ReturnType<typeof getOnboarding>>) {
   return o.closed || o.picks > 0 && !!o.ownedCode && o.invited;

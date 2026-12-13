@@ -19,33 +19,36 @@ export default async function Pronos({ searchParams }: { searchParams: Promise<{
   const welcomeAll = bienvenue === "tous";
   const welcome = typeof bienvenue === "string" && !welcomeAll ? await getLeague(bienvenue) : null;
 
+  // Arrivée d'un nouveau joueur : juste la bienvenue et le top 10 (la checklist viendra ensuite).
+  const arriving = !locked && (welcomeAll || !!welcome);
+
   return (
     <>
-      {(welcomeAll || welcome) && (
+      {arriving ? (
         <section className="game theme-night dots welcome-card">
           <div className="rainbow-band" />
           <div className="art" style={{ minHeight: 0 }}>
-            <div className="kicker">Bienvenue 🎉</div>
-            <h2 className="welcome-title">{welcome ? welcome.name : "Tu es dans la course"}</h2>
+            <div className="kicker">Bienvenue 🎉{welcome ? ` · ${welcome.name}` : ""}</div>
+            <h2 className="welcome-title">Fais tes pronos du top 10 Monde et France</h2>
             <p className="muted">
-              {welcome ? "Ta ligue t'attend. " : "Tu joues contre tous les joueurs. "}
-              Fais tes pronos, tout s&apos;enregistre tout seul.
+              Tape un nom dans la case 1 · tout s&apos;enregistre tout seul · ⏱ encore {timeLeft(season)}
             </p>
           </div>
         </section>
+      ) : (
+        <>
+          <div className="section-title" style={{ marginTop: 6, alignItems: "flex-end", flexWrap: "wrap" }}>
+            <div>
+              <h1>Mes pronos</h1>
+            </div>
+            {locked ? <span className="chip lock">🔒 Fermé</span> : <span className="chip wait">⏱ encore {timeLeft(season)}</span>}
+          </div>
+          <p className="muted" style={{ margin: "-4px 2px 18px" }}>
+            {locked ? "Fermé. Voici tes pronos." : "Sélectionne tes pronos avant le 21 décembre."}
+          </p>
+          <Onboarding userId={user.id} compact />
+        </>
       )}
-      <div className="section-title" style={{ marginTop: 6, alignItems: "flex-end", flexWrap: "wrap" }}>
-        <div>
-          <h1>Mes pronos</h1>
-        </div>
-        {locked ? <span className="chip lock">🔒 Fermé</span> : <span className="chip wait">⏱ encore {timeLeft(season)}</span>}
-      </div>
-      <p className="muted" style={{ margin: "-4px 2px 18px" }}>
-        {locked
-          ? "Fermé. Voici tes pronos."
-          : "Sélectionne tes pronos avant le 21 décembre."}
-      </p>
-      <Onboarding userId={user.id} compact />
       <div id="saisie" style={{ scrollMarginTop: 12 }} />
       <Top10Form
         action={savePredictions}

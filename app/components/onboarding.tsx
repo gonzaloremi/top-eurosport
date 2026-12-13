@@ -1,4 +1,4 @@
-import { headers } from "next/headers";
+import { isMobileRequest } from "@/lib/device";
 import { getOnboarding } from "@/lib/data";
 import { currentSeason, isLocked } from "@/lib/season";
 import { OnboardingView } from "./onboarding-view";
@@ -19,8 +19,7 @@ export async function Onboarding({ userId, compact = false }: { userId: number; 
     { done: o.invited, label: "Invite tes potes", href: invite },
   ];
   // Étape 2 : l'app sur l'écran d'accueil (n'a de sens que sur téléphone).
-  const ua = (await headers()).get("user-agent") ?? "";
-  if (o.installed || /Android|iPhone|iPad|iPod|Mobi/i.test(ua))
+  if (o.installed || (await isMobileRequest()))
     steps.splice(1, 0, { done: o.installed, label: "Installe l'app", href: "#installer", install: true });
   return <OnboardingView userId={userId} steps={steps} />;
 }

@@ -833,7 +833,7 @@ h2 .info-btn, h2 .info-btn[aria-haspopup] { font-size: 14px; }
 @keyframes rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 .welcome-card { margin: 6px 0 16px; animation: rise 0.45s ease-out both; }
 .welcome-card .art { padding-top: 18px; padding-bottom: 18px; }
-.welcome-title { font-size: clamp(1.9rem, 8vw, 2.6rem); margin: 4px 0 6px; overflow-wrap: anywhere; }
+.welcome-title { font-size: clamp(1.7rem, 7.4vw, 2.5rem); line-height: 1; margin: 4px 0 6px; overflow-wrap: anywhere; }
 .welcome-card p { margin: 0; }
 @property --onb-a { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
 .onboarding.glow {

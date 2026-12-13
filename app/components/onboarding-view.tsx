@@ -44,11 +44,14 @@ export function OnboardingView({ userId, steps }: { userId: number; steps: Step[
       prev = localStorage.getItem(key);
       localStorage.setItem(key, mask);
     } catch {}
-    if (!prev || prev === mask) return;
-    const fresh = [...mask].flatMap((c, i) => (c === "1" && prev![i] !== "1" ? [i] : []));
+    // Première apparition (ex. après la carte de bienvenue) : les étapes déjà faites se cochent en direct.
+    const first = !prev;
+    const base = prev ?? "0".repeat(mask.length);
+    if (base === mask) return;
+    const fresh = [...mask].flatMap((c, i) => (c === "1" && base[i] !== "1" ? [i] : []));
     if (!fresh.length) return;
     setJust(fresh);
-    if (allDone) {
+    if (allDone && !first) {
       setCelebrate(true);
       return;
     }
