@@ -8,12 +8,13 @@ import { flag, genderLabel, search } from "@/lib/search";
 import { adminAddMember, adminDeleteUser, adminResetLink, adminRemoveMember, editAthlete, linkLegacy, mergeAthlete, proposeAthlete, rotateAnalyticsToken, saveResults, setAdmin } from "../actions";
 import { AdminAddMemberForm, AdminResetForm, ConfirmButton, TokenForm, Top10Form } from "../components/forms";
 
-export default async function Admin({ searchParams }: { searchParams: Promise<{ saison?: string }> }) {
+export default async function Admin({ searchParams }: { searchParams: Promise<{ saison?: string; vue?: string }> }) {
   const me = await requireAdmin();
   const now = currentSeason();
-  const { saison } = await searchParams;
+  const { saison, vue } = await searchParams;
+  const showLeagues = vue === "ligues";
   const season = Number(saison) || now;
-  const [results, athletes, users, legacyRows] = await Promise.all([
+  const [results, athletes, users, legacyRows, leagues] = await Promise.all([
     getResults(season),
     allAthletes(),
     sql<{ id: number; display_name: string; email: string | null; is_admin: boolean; picks: number; leagues: { id: number; name: string; code: string }[] }[]>`
@@ -27,7 +28,19 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
       SELECT p.athlete, count(*)::int AS n, string_agg(DISTINCT u.display_name, ', ') AS users
       FROM predictions p JOIN users u ON u.id = p.user_id
       WHERE p.athlete_id IS NULL GROUP BY p.athlete ORDER BY n DESC`,
+    sql<{ id: number; name: string; code: string; owner: string | null; created_at: Date; members: { name: string; picks: number }[] }[]>`
+      SELECT l.id, l.name, l.code, l.created_at, o.display_name AS owner,
+             COALESCE((SELECT json_agg(json_build_object('name', u.display_name, 'picks',
+                         (SELECT count(*) FROM predictions p WHERE p.user_id = u.id AND p.season = ${now} AND p.position <= 10))
+                       ORDER BY m.joined_at)
+                       FROM league_members m JOIN users u ON u.id = m.user_id WHERE m.league_id = l.id), '[]') AS members
+      FROM leagues l LEFT JOIN users o ON o.id = l.owner_id
+      ORDER BY (SELECT count(*) FROM league_members m WHERE m.league_id = l.id) DESC, l.created_at`
   ]);
+  const leagueAvg = leagues.length
+    ? (leagues.reduce((t, l) => t + l.members.length, 0) / leagues.length).toLocaleString("fr-FR", { maximumFractionDigits: 1 })
+    : "0";
+  const leagueMax = leagues.reduce<(typeof leagues)[number] | null>((best, l) => (!best || l.members.length > best.members.length ? l : best), null);
   const lite = athletes.map(toLite);
   const resolve = makeResolver(athletes);
   const legacy = legacyRows.filter((r) => !resolve(r.athlete));
@@ -157,12 +170,45 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
       </section>
 
       <section className="card" id="joueurs">
+        <nav className="season-switch" style={{ marginBottom: 12 }}>
+          <Link href={`/admin?${new URLSearchParams(saison ? { saison } : {})}#joueurs`} className={!showLeagues ? "active" : ""}>
+            Joueurs · {users.length}
+          </Link>
+          <Link href={`/admin?${new URLSearchParams({ ...(saison ? { saison } : {}), vue: "ligues" })}#joueurs`} className={showLeagues ? "active" : ""}>
+            Ligues · {leagues.length}
+          </Link>
+        </nav>
+        {showLeagues ? (
+          <>
+            <div className="kicker">
+              {leagues.length} ligues · {leagueAvg} joueurs en moyenne · max {leagueMax?.members.length ?? 0}
+              {leagueMax ? ` (${leagueMax.name})` : ""}
+            </div>
+            <ul className="list-plain" style={{ marginTop: 10 }}>
+              {leagues.map((l) => (
+                <li key={l.id} style={{ flexWrap: "wrap", alignItems: "flex-start" }}>
+                  <div style={{ minWidth: 160, flex: 1 }}>
+                    <strong>{l.name}</strong> <span className="chip">{l.code}</span>
+                    <div className="small muted">
+                      {l.members.length} joueur{l.members.length > 1 ? "s" : ""} · {l.members.filter((m) => m.picks >= 20).length} complet{l.members.filter((m) => m.picks >= 20).length > 1 ? "s" : ""}
+                      {l.owner ? ` · créée par ${l.owner}` : ""} · {new Date(l.created_at).toLocaleDateString("fr-FR", { day: "numeric", month: "short" })}
+                    </div>
+                    <div className="small" style={{ marginTop: 4 }}>
+                      {l.members.map((m) => `${m.name} (${m.picks}/20)`).join(" · ")}
+                    </div>
+                  </div>
+                  <Link href={`/ligue/${l.code}`} className="btn ghost">Voir</Link>
+                </li>
+              ))}
+            </ul>
+          </>
+        ) : (
+        <>
         <div className="kicker">
           {users.length} comptes · {users.filter((u) => u.picks > 0).length} activés ·{" "}
           {users.filter((u) => u.picks === 20).length} complets
         </div>
-        <h2 style={{ marginBottom: 10 }}>Joueurs</h2>
-        <ul className="list-plain">
+        <ul className="list-plain" style={{ marginTop: 10 }}>
           {users.map((u) => (
             <li key={u.id} style={{ flexWrap: "wrap", alignItems: "flex-start" }}>
               <div style={{ minWidth: 160, flex: 1 }}>
@@ -202,6 +248,8 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
             </li>
           ))}
         </ul>
+        </>
+        )}
       </section>
     </>
   );

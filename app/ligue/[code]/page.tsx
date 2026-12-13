@@ -27,7 +27,9 @@ export default async function LeaguePage({
   const league = await getLeague(code);
   if (!league) notFound();
   const members = await getMembers(league.id);
-  if (!members.some((m) => m.id === user.id)) redirect(`/rejoindre/${league.code}`);
+  // l'admin peut consulter toutes les ligues sans les rejoindre
+  const isMember = members.some((m) => m.id === user.id);
+  if (!isMember && !user.is_admin) redirect(`/rejoindre/${league.code}`);
 
   const now = currentSeason();
   const seasonRows = await sql`
@@ -232,10 +234,12 @@ export default async function LeaguePage({
         </section>
       ))}
 
+      {isMember && (
       <form action={leaveLeague} style={{ textAlign: "center", marginTop: 8 }}>
         <input type="hidden" name="code" value={league.code} />
         <ConfirmButton message="Quitter cette ligue ?">Quitter la ligue</ConfirmButton>
       </form>
+      )}
     </>
   );
 }

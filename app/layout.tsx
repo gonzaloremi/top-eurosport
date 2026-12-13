@@ -3,7 +3,8 @@ import Link from "next/link";
 import { getUser } from "@/lib/auth";
 import { getOnboarding, onboardingDone } from "@/lib/data";
 import { currentSeason } from "@/lib/season";
-import { logout } from "./actions";
+import { changeEmail, logout } from "./actions";
+import { EmailPrompt } from "./components/email-prompt";
 import { InstallPrompt } from "./components/install-prompt";
 import { NavTabs } from "./components/nav-tabs";
 import "./globals.css";
@@ -65,12 +66,6 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           </div>
         )}
         <main>
-          {user && !user.email && (
-            <Link href="/compte#email" className="alert email-nudge">
-              <span>📧 Ajoute ton e-mail pour pouvoir récupérer ton compte.</span>
-              <strong>Ajouter →</strong>
-            </Link>
-          )}
           {children}
         </main>
         <footer>
@@ -83,6 +78,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           <span className="credits">Idée originale et règles du jeu : Thim Baroudel 🏆</span>
         </footer>
         <InstallPrompt pseudo={user?.username} onboarded={onboarded} />
+        {user && !user.email && <EmailPrompt action={changeEmail} />}
       </body>
     </html>
   );
