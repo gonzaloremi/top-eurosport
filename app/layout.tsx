@@ -31,7 +31,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
         <link
           rel="stylesheet"
-          href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700;800;900&display=swap"
+          href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:ital,wght@0,400;0,500;0,600;0,700;0,800;0,900;1,900&display=swap"
         />
         {/* Chrome peut proposer l'installation avant que React soit prêt : on garde l'événement de côté. */}
         <script
@@ -44,9 +44,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       <body>
         <header className="topbar">
           <Link href="/" className="wordmark">
-            <span className="mark">
-              Top10
-              <span className="dot">.</span>
+            <span className="mark badge" aria-label="Top 10">
+              <span className="mark-txt">Top 10</span>
+              <span className="mark-bands" aria-hidden />
               <span className="snow" aria-hidden>
                 {Array.from({ length: 9 }, (_, i) => (
                   <i key={i} />
