@@ -953,3 +953,4 @@ form.hint-first section:first-of-type .pick:first-of-type .picker input:not([typ
 .wordmark .dot { position: relative; z-index: 1; }
 .install-btn { margin-bottom: 18px; }
 .install-copy { color: var(--night-muted) !important; align-self: center; font-size: 0.8rem !important; }
+.welcome-card .welcome-sub { font-weight: 700; font-size: 1.05rem; color: #fff; margin: 0 0 4px; }

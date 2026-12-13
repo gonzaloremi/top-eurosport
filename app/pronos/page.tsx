@@ -28,11 +28,11 @@ export default async function Pronos({ searchParams }: { searchParams: Promise<{
         <section className="game theme-night dots welcome-card">
           <div className="rainbow-band" />
           <div className="art" style={{ minHeight: 0 }}>
-            <div className="kicker">Bienvenue 🎉{welcome ? ` · ${welcome.name}` : ""}</div>
-            <h2 className="welcome-title">Fais tes pronos du top 10 Monde et France</h2>
-            <p className="muted">
-              Tape un nom dans la case 1 · tout s&apos;enregistre tout seul · ⏱ encore {timeLeft(season)}
-            </p>
+            <h2 className="welcome-title">
+              {welcome ? `Bienvenue dans la ligue ${welcome.name}` : "Bienvenue dans la course"} 🎉
+            </h2>
+            <p className="welcome-sub">Fais tes pronos du top 10 Monde et France</p>
+            <p className="muted small">Tout s&apos;enregistre tout seul · ⏱ encore {timeLeft(season)}</p>
           </div>
         </section>
       ) : (
