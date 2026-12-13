@@ -37,12 +37,13 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <header className="topbar">
           <Link href="/" className="wordmark">
             <span className="mark">
-              <span className="cap">T</span>op<span className="cap">1</span><span className="cap">0</span>
+              Top10
               <span className="dot">.</span>
               <span className="snow" aria-hidden>
                 {Array.from({ length: 9 }, (_, i) => (
                   <i key={i} />
                 ))}
+                <b className="drift" />
               </span>
             </span>
           </Link>
