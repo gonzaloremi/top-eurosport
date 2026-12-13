@@ -4,17 +4,8 @@ import { getMyLeagues, getPredictions } from "@/lib/data";
 import { currentSeason, deadline, isLocked, now } from "@/lib/season";
 import { JoinCreate, LeagueTiles } from "./components/leagues";
 import { Jersey } from "./components/jersey";
+import { Countdown } from "./components/countdown";
 import { Onboarding } from "./components/onboarding";
-
-function countdown(season: number) {
-  const ms = Math.max(0, deadline(season).getTime() - now().getTime());
-  return {
-    j: Math.floor(ms / 86_400_000),
-    h: Math.floor((ms % 86_400_000) / 3_600_000),
-    m: Math.floor((ms % 3_600_000) / 60_000),
-  };
-}
-const pad = (n: number) => String(n).padStart(2, "0");
 
 export default async function Home() {
   const user = await requireUser();
@@ -23,7 +14,6 @@ export default async function Home() {
   const [leagues, preds] = await Promise.all([getMyLeagues(user.id), getPredictions([user.id], season)]);
   const mine = preds.get(user.id);
   const filled = mine ? mine.monde.slice(0, 10).filter((x) => x.name).length + mine.france.slice(0, 10).filter((x) => x.name).length : 0;
-  const t = countdown(season);
 
   return (
     <>
@@ -54,11 +44,7 @@ export default async function Home() {
               </p>
             ) : (
               <>
-                <div className="timer" aria-label="Temps restant">
-                  <div className="unit"><div className="num">{pad(t.j)}</div><div className="lbl">jours</div></div>
-                  <div className="unit"><div className="num">{pad(t.h)}</div><div className="lbl">heures</div></div>
-                  <div className="unit"><div className="num">{pad(t.m)}</div><div className="lbl">min</div></div>
-                </div>
+                <Countdown deadline={deadline(season).getTime()} serverNow={now().getTime()} />
                 <p className="muted small">avant la clôture · 21 déc. 23h59</p>
               </>
             )}
