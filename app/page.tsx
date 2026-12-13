@@ -69,7 +69,7 @@ export default async function Home() {
 
         <div className="stack" style={{ gap: 22 }}>
           <Onboarding userId={user.id} />
-          <JoinCreate highlightCreate={!locked && !onb.ownedCode} />
+          <JoinCreate highlightCreate={!locked && !onb.ownedCode && !onb.closed} />
         </div>
       </div>
 

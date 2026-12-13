@@ -30,7 +30,8 @@ export default async function LeaguePage({
   // l'admin peut consulter toutes les ligues sans les rejoindre
   const isMember = members.some((m) => m.id === user.id);
   // checklist : tant que le créateur n'a invité personne, le bouton Inviter s'illumine
-  const inviteSpot = league.owner_id === user.id && !isLocked(currentSeason()) && !(await getOnboarding(user.id, currentSeason())).invited;
+  const onb = league.owner_id === user.id && !isLocked(currentSeason()) ? await getOnboarding(user.id, currentSeason()) : null;
+  const inviteSpot = !!onb && !onb.invited && !onb.closed;
   if (!isMember && !user.is_admin) redirect(`/rejoindre/${league.code}`);
 
   const now = currentSeason();

@@ -118,6 +118,7 @@ export function Top10Form({
   hidden,
   autoSave,
   suggestions,
+  hint = true,
 }: {
   action: Action;
   initial: { monde: PickValue[]; france: PickValue[] };
@@ -130,6 +131,8 @@ export function Top10Form({
   autoSave?: boolean;
   /** Suggestions rapides (ids) affichées quand on touche une case vide. */
   suggestions?: Record<"monde" | "france", number[]>;
+  /** Fait pulser la 1re case tant que rien n'est saisi (guidage d'accueil). */
+  hint?: boolean;
 }) {
   const [state, formAction] = useActionState(action, undefined);
   const [values, setValues] = useState(initial);
@@ -274,7 +277,7 @@ export function Top10Form({
     <form
       ref={formRef}
       action={formAction}
-      className={`stack ${autoSave && !disabled && !values.monde.some((v) => v.name) && !values.france.some((v) => v.name) ? "hint-first" : ""}`}
+      className={`stack ${hint && autoSave && !disabled && !values.monde.some((v) => v.name) && !values.france.some((v) => v.name) ? "hint-first" : ""}`}
       style={{ gap: 0 }}
     >
       {hidden &&

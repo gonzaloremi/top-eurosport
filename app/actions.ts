@@ -404,6 +404,13 @@ export async function markInvited() {
   await sql`UPDATE users SET invited_at = now() WHERE id = ${user.id} AND invited_at IS NULL`;
 }
 
+/** Ferme la checklist « Bien démarrer » pour de bon. */
+export async function closeOnboarding() {
+  const user = await requireUser();
+  await sql`UPDATE users SET onboarding_closed_at = now() WHERE id = ${user.id}`;
+  revalidatePath("/", "layout");
+}
+
 export async function changeEmail(_: FormState, fd: FormData): Promise<FormState> {
   const user = await requireUser();
   const email = cleanEmail(str(fd, "email"));

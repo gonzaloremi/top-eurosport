@@ -7,7 +7,7 @@ import { Onboarding } from "../components/onboarding";
 export default async function MesLigues() {
   const user = await requireUser();
   const [leagues, onb] = await Promise.all([getMyLeagues(user.id), getOnboarding(user.id, currentSeason())]);
-  const needLeague = !isLocked(currentSeason()) && !onb.ownedCode;
+  const needLeague = !isLocked(currentSeason()) && !onb.ownedCode && !onb.closed;
   return (
     <>
       <div className="section-title" style={{ marginTop: 6 }}>

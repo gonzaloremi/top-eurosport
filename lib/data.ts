@@ -123,24 +123,27 @@ export async function getCatalogLite(viewer?: { id: number; is_admin: boolean })
 /** État de la checklist d'accueil (saison en cours, top 10 uniquement). */
 export async function getOnboarding(userId: number, season: number) {
   await ensureSchema();
-  const [r] = await sql<{ picks: number; owned: string | null; friends: boolean; invited: boolean }[]>`
+  const [r] = await sql<{ picks: number; owned: string | null; friends: boolean; invited: boolean; closed: boolean }[]>`
     SELECT
       (SELECT count(*)::int FROM predictions p WHERE p.user_id = u.id AND p.season = ${season} AND p.position <= 10 AND p.athlete <> '') AS picks,
       (SELECT l.code FROM leagues l WHERE l.owner_id = u.id ORDER BY l.created_at LIMIT 1) AS owned,
       EXISTS (SELECT 1 FROM leagues l JOIN league_members m ON m.league_id = l.id
               WHERE l.owner_id = u.id AND m.user_id <> u.id) AS friends,
-      u.invited_at IS NOT NULL AS invited
+      u.invited_at IS NOT NULL AS invited,
+      u.onboarding_closed_at IS NOT NULL AS closed
     FROM users u WHERE u.id = ${userId}`;
   return {
     picks: r?.picks ?? 0,
     ownedCode: r?.owned ?? null,
     invited: !!r && (r.invited || r.friends),
+    /** Le joueur a fermé la checklist : plus de guidage nulle part. */
+    closed: !!r?.closed,
   };
 }
 
-/** Les 3 étapes de « Bien démarrer » sont faites. */
+/** Les 3 étapes de « Bien démarrer » sont faites (ou la checklist a été fermée). */
 export function onboardingDone(o: Awaited<ReturnType<typeof getOnboarding>>) {
-  return o.picks > 0 && !!o.ownedCode && o.invited;
+  return o.closed || o.picks > 0 && !!o.ownedCode && o.invited;
 }
 
 /**

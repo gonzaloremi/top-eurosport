@@ -1,5 +1,5 @@
 import { requireUser } from "@/lib/auth";
-import { getCatalogLite, getLeague, getPredictions, getSuggestions, emptySlots } from "@/lib/data";
+import { getCatalogLite, getLeague, getOnboarding, getPredictions, getSuggestions, emptySlots } from "@/lib/data";
 import { PRONO_SLOTS, currentSeason, isLocked, timeLeft } from "@/lib/season";
 import { proposeAthlete, savePredictions } from "../actions";
 import { Top10Form } from "../components/forms";
@@ -56,6 +56,7 @@ export default async function Pronos({ searchParams }: { searchParams: Promise<{
         submitLabel="Enregistrer mes pronos"
         autoSave
         suggestions={suggestions}
+        hint={!(await getOnboarding(user.id, season)).closed}
       />
     </>
   );

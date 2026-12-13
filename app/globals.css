@@ -905,3 +905,9 @@ form.hint-first section:first-of-type .pick:first-of-type .picker input:not([typ
 .nice-select:focus { outline: none; border-color: var(--blue); }
 .nice-select:invalid { color: var(--muted); }
 .nice-select option { color: var(--ink); background: var(--surface); }
+
+.onboarding-head .onb-x {
+  all: unset; cursor: pointer; flex: none; width: 28px; height: 28px; margin: -4px -6px -4px 2px;
+  display: grid; place-items: center; border-radius: 50%; font-size: 1.25rem; line-height: 1; color: var(--muted);
+}
+.onboarding-head .onb-x:hover, .onboarding-head .onb-x:focus-visible { background: var(--surface-2); color: var(--ink); }

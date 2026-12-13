@@ -1,7 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useEffect, useState, useTransition } from "react";
+import { closeOnboarding } from "../actions";
 
 type Step = { done: boolean; label: string; href: string; down?: boolean };
 
@@ -24,6 +26,16 @@ export function OnboardingView({ userId, steps }: { userId: number; steps: Step[
   const allDone = !mask.includes("0");
   const [just, setJust] = useState<number[]>([]); // étapes qui viennent d'être cochées
   const [celebrate, setCelebrate] = useState(false);
+  const [closed, setClosed] = useState(false);
+  const [, start] = useTransition();
+  const router = useRouter();
+  const close = () => {
+    setClosed(true);
+    start(async () => {
+      await closeOnboarding();
+      router.refresh();
+    });
+  };
 
   useEffect(() => {
     let prev: string | null = null;
@@ -61,6 +73,8 @@ export function OnboardingView({ userId, steps }: { userId: number; steps: Step[
     </ol>
   );
 
+  if (closed) return null;
+
   if (allDone) {
     if (!celebrate) return null;
     return (
@@ -84,6 +98,9 @@ export function OnboardingView({ userId, steps }: { userId: number; steps: Step[
         <span className="progress grow" aria-hidden>
           <span style={{ width: `${(n / steps.length) * 100}%` }} />
         </span>
+        <button type="button" className="onb-x" aria-label="Fermer la checklist" title="Fermer" onClick={close}>
+          ×
+        </button>
       </div>
       {list}
     </section>

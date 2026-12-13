@@ -7,6 +7,7 @@ export async function Onboarding({ userId, compact = false }: { userId: number; 
   const season = currentSeason();
   if (isLocked(season)) return null;
   const o = await getOnboarding(userId, season);
+  if (o.closed) return null;
   const invite = o.ownedCode ? `/ligue/${o.ownedCode}` : "/ligues#creer";
   const steps = [
     compact
