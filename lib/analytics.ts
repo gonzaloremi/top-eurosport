@@ -19,6 +19,10 @@ export async function setupAnalytics(sql: Db) {
              (u.email IS NOT NULL) AS has_email
       FROM users u;
 
+    CREATE OR REPLACE VIEW analytics.activity AS
+      SELECT a.user_id AS player_id, u.display_name AS player, a.day, a.via, a.visits, a.measured
+      FROM public.activity_days a JOIN users u ON u.id = a.user_id;
+
     CREATE OR REPLACE VIEW analytics.leagues AS
       SELECT l.id AS league_id, l.name, l.code, l.owner_id AS owner_player_id, l.created_at,
              (SELECT count(*) FROM league_members m WHERE m.league_id = l.id)::int AS members
@@ -122,6 +126,7 @@ export async function readerClient(owner: Db): Promise<postgres.Sql> {
 export const ANALYTICS_DOC = {
   players: "player_id, player, is_admin, created_at, source (provenance campagne, ex. insta), leagues, leagues_created, invited_at (a touché « Inviter »), has_email",
   leagues: "league_id, name, code, owner_player_id, created_at, members",
+  activity: "player_id, player, day (date, heure de Paris), via ('app' installée | 'mobile' | 'ordi' | 'integre' = navigateur Messenger/Facebook/Instagram | 'estime'), visits (visites ce jour-là, 0 si estimé), measured (false = jour reconstitué d'après les actions : inscription, pronos, ligues). DAU = count(DISTINCT player_id) par day",
   league_members: "league_id, league, code, player_id, player, joined_at",
   athletes: "athlete_id, athlete, first_name, last_name, sport, gender, country, in_intl, in_fr, note, status, created_by_player_id, created_at",
   predictions: "player_id, player, season, category ('monde'|'france'), position (1-10), athlete_id, athlete, sport, country, updated_at",

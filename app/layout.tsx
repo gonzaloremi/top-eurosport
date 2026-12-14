@@ -6,6 +6,7 @@ import { currentSeason } from "@/lib/season";
 import { changeEmail, logout } from "./actions";
 import { EmailPrompt } from "./components/email-prompt";
 import { InstallPrompt } from "./components/install-prompt";
+import { ActivityPing } from "./components/activity-ping";
 import { NavTabs } from "./components/nav-tabs";
 import "./globals.css";
 
@@ -102,6 +103,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           <span className="credits">Idée originale et règles du jeu : Thim Baroudel 🏆</span>
         </footer>
         <InstallPrompt pseudo={user?.username} picked={picked} />
+        {user && <ActivityPing userId={user.id} />}
         {user && !user.email && <EmailPrompt action={changeEmail} />}
       </body>
     </html>

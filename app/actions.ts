@@ -4,7 +4,7 @@ import bcrypt from "bcryptjs";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { sql, ensureSchema } from "@/lib/db";
-import { createSession, destroySession, requireUser, requireAdmin } from "@/lib/auth";
+import { createSession, destroySession, getUser, requireUser, requireAdmin } from "@/lib/auth";
 import { CATEGORIES, PRONO_SLOTS, TOP, currentSeason, isLocked, type Category } from "@/lib/season";
 import { normalize, type Lite } from "@/lib/search";
 import { displayName, insertAthlete, mergeAthletes, toLite } from "@/lib/athletes";
@@ -403,6 +403,18 @@ export async function changePassword(_: FormState, fd: FormData): Promise<FormSt
 export async function markInvited() {
   const user = await requireUser();
   await sql`UPDATE users SET invited_at = now() WHERE id = ${user.id} AND invited_at IS NULL`;
+}
+
+/** Activité (DAU/WAU) : une visite du joueur connecté, enregistrée au jour (heure de Paris). */
+export async function ping(via: string): Promise<void> {
+  const user = await getUser();
+  if (!user) return;
+  const v = ["app", "mobile", "ordi", "integre"].includes(via) ? via : "ordi";
+  await sql`
+    INSERT INTO user_days (user_id, day, via) VALUES (${user.id}, (now() AT TIME ZONE 'Europe/Paris')::date, ${v})
+    ON CONFLICT (user_id, day) DO UPDATE
+      SET visits = user_days.visits + 1, last_at = now(),
+          via = CASE WHEN EXCLUDED.via = 'app' THEN 'app' ELSE user_days.via END`;
 }
 
 /** L'app est installée sur l'écran d'accueil (étape 4 de la checklist). */

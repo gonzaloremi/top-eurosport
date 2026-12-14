@@ -138,9 +138,36 @@ async function createSchema(sql: Db) {
       key TEXT PRIMARY KEY,
       value TEXT NOT NULL
     )`;
+  // Activité : une ligne par joueur et par jour (heure de Paris) où il a ouvert l'app.
+  // via : app (installée) | mobile | ordi | integre (navigateur Messenger/Facebook/Instagram)
+  // visits : nombre de visites ce jour-là (nouvelle visite après 30 min sans activité)
+  await sql`
+    CREATE TABLE IF NOT EXISTS user_days (
+      user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      day DATE NOT NULL,
+      via TEXT NOT NULL,
+      visits INT NOT NULL DEFAULT 1,
+      first_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+      last_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+      PRIMARY KEY (user_id, day)
+    )`;
+  // Jours d'activité : mesurés (user_days) + estimés d'après les actions pour l'historique
+  // (inscription, pronos modifiés, ligue créée ou rejointe) quand aucune mesure n'existe ce jour-là.
+  await sql.unsafe(`
+    CREATE OR REPLACE VIEW activity_days AS
+      SELECT d.user_id, d.day, d.via, d.visits, true AS measured FROM user_days d
+      UNION ALL
+      SELECT x.user_id, x.day, 'estime' AS via, 0 AS visits, false AS measured
+      FROM (
+        SELECT id AS user_id, (created_at AT TIME ZONE 'Europe/Paris')::date AS day FROM users
+        UNION SELECT user_id, (updated_at AT TIME ZONE 'Europe/Paris')::date FROM predictions
+        UNION SELECT owner_id, (created_at AT TIME ZONE 'Europe/Paris')::date FROM leagues WHERE owner_id IS NOT NULL
+        UNION SELECT user_id, (joined_at AT TIME ZONE 'Europe/Paris')::date FROM league_members
+      ) x
+      WHERE NOT EXISTS (SELECT 1 FROM user_days d WHERE d.user_id = x.user_id AND d.day = x.day)`);
 }
 
-const BOOT_REV = "12"; // à incrémenter quand le schéma ou la logique d'initialisation change
+const BOOT_REV = "13"; // à incrémenter quand le schéma ou la logique d'initialisation change
 
 /**
  * Initialise la base au premier accès de chaque instance serveur (idempotent).
