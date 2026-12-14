@@ -54,7 +54,6 @@ export function AuthForm({
           spellCheck={false}
           maxLength={40}
           defaultValue={defaultName}
-          placeholder={mode === "register" ? "ex : jean_dupont" : undefined}
           onChange={(e) => {
             if (mode === "register") e.currentTarget.value = cleanPseudo(e.currentTarget.value, true);
           }}
@@ -64,8 +63,7 @@ export function AuthForm({
       {mode === "register" && (
         <label>
           E-mail
-          <input name="email" type="email" required autoComplete="email" autoCapitalize="none" inputMode="email" placeholder="toi@exemple.fr" />
-          <small className="muted">Pour récupérer ton compte si tu oublies ton mot de passe.</small>
+          <input name="email" type="email" required autoComplete="email" autoCapitalize="none" inputMode="email" />
         </label>
       )}
       <label>
@@ -499,8 +497,7 @@ export function EmailForm({ action, current }: { action: Action; current: string
     <form action={formAction} className="stack">
       <label>
         E-mail
-        <input name="email" type="email" required defaultValue={current ?? ""} autoComplete="email" autoCapitalize="none" inputMode="email" placeholder="toi@exemple.fr" />
-        <small className="muted">Sert à récupérer ton compte si tu oublies ton mot de passe.</small>
+        <input name="email" type="email" required defaultValue={current ?? ""} autoComplete="email" autoCapitalize="none" inputMode="email" />
       </label>
       <Feedback state={state} />
       <div>
@@ -517,7 +514,7 @@ export function ForgotForm({ action }: { action: Action }) {
     <form action={formAction} className="stack">
       <label>
         E-mail du compte
-        <input name="email" type="email" required autoComplete="email" autoCapitalize="none" inputMode="email" placeholder="toi@exemple.fr" />
+        <input name="email" type="email" required autoComplete="email" autoCapitalize="none" inputMode="email" />
       </label>
       <Feedback state={state} />
       <Submit className="btn big">Recevoir un lien</Submit>

@@ -50,8 +50,7 @@ export function EmailPrompt({ action }: { action: (s: FormState, fd: FormData) =
         <div className="modal-kicker">Mon compte</div>
         <h3 className="modal-title">Ajoute ton e-mail</h3>
         <form action={formAction} className="stack">
-          <p className="muted" style={{ margin: 0 }}>Pour récupérer ton compte si tu oublies ton mot de passe.</p>
-          <input name="email" type="email" required autoComplete="email" autoCapitalize="none" inputMode="email" placeholder="toi@exemple.fr" aria-label="E-mail" />
+          <input name="email" type="email" required autoComplete="email" autoCapitalize="none" inputMode="email" aria-label="E-mail" />
           {state?.error && <p className="alert error">{state.error}</p>}
           <Submit className="btn big">Enregistrer</Submit>
           <button type="button" className="btn link" onClick={later}>
