@@ -15,7 +15,14 @@ export const metadata: Metadata = {
   title: "Top 10 de l'année",
   description: "Devine les tops 10 Eurosport France et Monde de l'année entre amis et en famille.",
   appleWebApp: { capable: true, title: "Top10", statusBarStyle: "default" },
-  icons: { apple: "/apple-touch-icon.png?v=2" },
+  icons: {
+    icon: [
+      { url: "/favicon-32.png?v=2", sizes: "32x32", type: "image/png" },
+      { url: "/favicon-48.png?v=2", sizes: "48x48", type: "image/png" },
+      { url: "/icon-192.png?v=2", sizes: "192x192", type: "image/png" },
+    ],
+    apple: "/apple-touch-icon.png?v=2",
+  },
 };
 export const viewport: Viewport = { themeColor: "#eceae4", width: "device-width", initialScale: 1 };
 
