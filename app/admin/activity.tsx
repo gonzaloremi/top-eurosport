@@ -53,7 +53,7 @@ export async function ActivitySection() {
   const hasEstimated = days.some((d) => !d.measured && d.dau > 0);
 
   return (
-    <details className="admin-fold" open>
+    <details className="admin-fold">
       <summary>
         <span className="grow">Activité</span>
         <span className="muted small">
