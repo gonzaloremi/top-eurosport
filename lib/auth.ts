@@ -37,7 +37,11 @@ export async function createSession(userId: number) {
     path: "/",
     maxAge: 60 * 60 * 24 * 180,
   });
+  // Cet appareil a déjà un compte : la page de connexion s'ouvrira sur « Connexion » (sinon « Créer un compte »)
+  (await cookies()).set(KNOWN_COOKIE, "1", { sameSite: "lax", path: "/", maxAge: 60 * 60 * 24 * 400 });
 }
+
+export const KNOWN_COOKIE = "top10_known";
 
 export async function destroySession() {
   (await cookies()).delete(COOKIE);

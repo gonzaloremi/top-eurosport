@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { getUser } from "@/lib/auth";
+import { cookies } from "next/headers";
+import { KNOWN_COOKIE, getUser } from "@/lib/auth";
 import { safeNext } from "@/lib/safe-next";
 import { sql, ensureSchema } from "@/lib/db";
 import { currentSeason, timeLeft } from "@/lib/season";
@@ -21,7 +22,9 @@ export default async function Connexion({
   if (await getUser()) redirect(next);
   await ensureSchema();
   const [{ n }] = await sql`SELECT count(*)::int AS n FROM users`;
-  const isRegister = mode === "inscription";
+  // Nouveau venu (jamais connecté sur cet appareil, lien partagé nu) : on ouvre directement « Créer un compte »
+  const known = (await cookies()).has(KNOWN_COOKIE) || !!u;
+  const isRegister = mode === "inscription" || (!mode && !known);
   const q = (m?: string) =>
     `/connexion?${new URLSearchParams({ ...(m ? { mode: m } : {}), ...(next !== "/" ? { next } : {}), ...(src ? { src } : {}) })}`;
   return (
@@ -54,7 +57,7 @@ export default async function Connexion({
       </section>
       <section className="card">
         <div className="tabs">
-          <Link href={q()} className={!isRegister ? "active" : ""}>
+          <Link href={q("connexion")} className={!isRegister ? "active" : ""}>
             Connexion
           </Link>
           <Link href={q("inscription")} className={isRegister ? "active" : ""}>

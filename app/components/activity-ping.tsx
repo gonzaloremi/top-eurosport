@@ -10,6 +10,8 @@ const GAP = 30 * 60 * 1000; // nouvelle visite après 30 min sans ouvrir l'app
 export function ActivityPing({ userId }: { userId: number }) {
   useEffect(() => {
     const key = `top10-ping-${userId}`;
+    // Appareil connu (joueurs connectés avant ce cookie) : la page de connexion s'ouvrira sur « Connexion »
+    if (!document.cookie.includes("top10_known=")) document.cookie = "top10_known=1; path=/; max-age=34560000; samesite=lax";
     const via = () => {
       const ua = navigator.userAgent;
       if (isStandalone()) return "app";
