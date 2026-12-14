@@ -1,13 +1,37 @@
+import Link from "next/link";
 import { sql } from "@/lib/db";
 
 type Day = { day: string; dau: number; measured: boolean; visits: number; app: number };
 
 const VIA: Record<string, string> = { app: "App installée", mobile: "Navigateur mobile", integre: "Messenger / Facebook / Insta", ordi: "Ordinateur" };
+const VIA_SHORT: Record<string, string> = { app: "📲 App", mobile: "Mobile", integre: "Messenger & co", ordi: "Ordi", estime: "estimé" };
 const pct = (n: number, d: number) => (d ? `${Math.round((100 * n) / d)} %` : "–");
 const shortDate = (d: string) => new Date(d + "T12:00:00Z").toLocaleDateString("fr-FR", { day: "numeric", month: "short", timeZone: "UTC" });
 
 /** Admin : joueurs actifs (DAU / WAU / MAU), visites, rétention, canaux et ligues actives. */
-export async function ActivitySection() {
+type Active = { name: string; via: string; days: number; visits: number; last: Date | null; measured: boolean };
+
+const time = (d: Date | null) =>
+  d ? new Date(d).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Paris" }) : "";
+const dayTime = (d: Date | null) =>
+  d ? new Date(d).toLocaleString("fr-FR", { weekday: "short", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Paris" }) : "";
+
+export async function ActivitySection({ list }: { list?: "jour" | "semaine" }) {
+  // Listing des joueurs actifs (aujourd'hui ou sur 7 jours), ouvert en cliquant sur le chiffre
+  const span = list === "semaine" ? 7 : 1;
+  const actives = list
+    ? await sql<Active[]>`
+        SELECT u.display_name AS name,
+               coalesce((array_agg(a.via ORDER BY a.measured DESC, a.day DESC))[1], '') AS via,
+               count(DISTINCT a.day)::int AS days,
+               coalesce(sum(a.visits), 0)::int AS visits,
+               (SELECT max(d.last_at) FROM user_days d WHERE d.user_id = u.id) AS last,
+               bool_or(a.measured) AS measured
+        FROM activity_days a JOIN users u ON u.id = a.user_id
+        WHERE a.day > (now() AT TIME ZONE 'Europe/Paris')::date - ${span}::int
+        GROUP BY u.id, u.display_name
+        ORDER BY last DESC NULLS LAST, u.display_name`
+    : [];
   const [days, [k], vias, ret, leagues] = await Promise.all([
     sql<Day[]>`
       WITH today AS (SELECT (now() AT TIME ZONE 'Europe/Paris')::date AS t)
@@ -53,7 +77,7 @@ export async function ActivitySection() {
   const hasEstimated = days.some((d) => !d.measured && d.dau > 0);
 
   return (
-    <details className="admin-fold">
+    <details className="admin-fold" id="activite" open={!!list}>
       <summary>
         <span className="grow">Activité</span>
         <span className="muted small">
@@ -62,11 +86,54 @@ export async function ActivitySection() {
       </summary>
       <div className="activity">
         <div className="kpis">
-          <div className="kpi"><span>Aujourd&apos;hui</span><strong>{k.dau}</strong><small>hier : {k.yday}</small></div>
-          <div className="kpi"><span>7 derniers jours</span><strong>{k.wau}</strong><small>{pct(k.wau, k.players)} des {k.players} inscrits</small></div>
+          <Link href={list === "jour" ? "/admin#activite" : "/admin?actifs=jour#activite"} scroll={false}
+            className={`kpi link ${list === "jour" ? "on" : ""}`}>
+            <span>Aujourd&apos;hui ›</span><strong>{k.dau}</strong><small>hier : {k.yday}</small>
+          </Link>
+          <Link href={list === "semaine" ? "/admin#activite" : "/admin?actifs=semaine#activite"} scroll={false}
+            className={`kpi link ${list === "semaine" ? "on" : ""}`}>
+            <span>7 derniers jours ›</span><strong>{k.wau}</strong><small>{pct(k.wau, k.players)} des {k.players} inscrits</small>
+          </Link>
           <div className="kpi"><span>30 derniers jours</span><strong>{k.mau}</strong><small>DAU/MAU : {pct(k.dau, k.mau)}</small></div>
           <div className="kpi"><span>Visites aujourd&apos;hui</span><strong>{k.visits}</strong><small>{k.dau ? (k.visits / k.dau).toLocaleString("fr-FR", { maximumFractionDigits: 1 }) : "–"} par actif</small></div>
         </div>
+
+        {list && (
+          <div className="active-list">
+            <div className="chart-head">
+              <strong>
+                {list === "jour" ? "Actifs aujourd'hui" : "Actifs sur 7 jours"} · {actives.length}
+              </strong>
+              <Link href="/admin#activite" scroll={false} className="muted small">Fermer ✕</Link>
+            </div>
+            {actives.length === 0 ? (
+              <p className="muted small">Personne pour l&apos;instant.</p>
+            ) : (
+              <table>
+                <thead>
+                  <tr>
+                    <th>Joueur</th>
+                    <th>Canal</th>
+                    {list === "semaine" && <th>Jours</th>}
+                    <th>Visites</th>
+                    <th>Dernière visite</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {actives.map((a) => (
+                    <tr key={a.name}>
+                      <td><b>{a.name}</b></td>
+                      <td className="muted">{VIA_SHORT[a.via] ?? a.via}</td>
+                      {list === "semaine" && <td>{a.days}</td>}
+                      <td>{a.measured ? a.visits : "–"}</td>
+                      <td className="muted">{list === "jour" ? time(a.last) : dayTime(a.last)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+          </div>
+        )}
 
         <div className="chart-head">
           <strong>Joueurs actifs par jour</strong>

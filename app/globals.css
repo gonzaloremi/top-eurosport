@@ -1017,3 +1017,11 @@ body:has(.login-hero) .wordmark .mark.badge { font-size: 1.7rem; }
 .act-grid .list-plain li { display: flex; gap: 6px; align-items: baseline; padding: 3px 0; }
 .act-grid .list-plain li b { margin-left: auto; }
 .act-grid .list-plain li b, .act-grid .list-plain li .small { white-space: nowrap; }
+.kpi.link { text-decoration: none; color: inherit; border: 2px solid transparent; transition: border-color .12s; }
+.kpi.link:hover { border-color: var(--line); }
+.kpi.link.on { border-color: var(--blue); }
+.active-list { margin: -4px 0 18px; }
+.active-list table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+.active-list th { text-align: left; font-size: 0.75rem; color: var(--muted); font-weight: 700; padding: 4px 6px; }
+.active-list td { padding: 7px 6px; border-top: 1px solid var(--surface-2); }
+.active-list th:nth-child(n+3), .active-list td:nth-child(n+3) { text-align: right; white-space: nowrap; }

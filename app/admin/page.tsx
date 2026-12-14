@@ -9,10 +9,10 @@ import { adminAddMember, adminDeleteUser, adminResetLink, adminRemoveMember, edi
 import { ActivitySection } from "./activity";
 import { AdminAddMemberForm, AdminResetForm, ConfirmButton, TokenForm, Top10Form } from "../components/forms";
 
-export default async function Admin({ searchParams }: { searchParams: Promise<{ saison?: string; vue?: string }> }) {
+export default async function Admin({ searchParams }: { searchParams: Promise<{ saison?: string; vue?: string; actifs?: string }> }) {
   const me = await requireAdmin();
   const now = currentSeason();
-  const { saison, vue } = await searchParams;
+  const { saison, vue, actifs } = await searchParams;
   const showLeagues = vue === "ligues";
   const season = Number(saison) || now;
   const [results, athletes, users, legacyRows, leagues] = await Promise.all([
@@ -59,7 +59,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
         <Link href="/admin/catalogue" className="pill">📚 Catalogue ({athletes.length})</Link>
       </div>
 
-      <ActivitySection />
+      <ActivitySection list={actifs === "jour" || actifs === "semaine" ? actifs : undefined} />
 
       <details className="admin-fold" open={todo > 0}>
         <summary>
