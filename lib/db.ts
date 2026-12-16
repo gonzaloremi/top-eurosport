@@ -165,9 +165,29 @@ async function createSchema(sql: Db) {
         UNION SELECT user_id, (joined_at AT TIME ZONE 'Europe/Paris')::date FROM league_members
       ) x
       WHERE NOT EXISTS (SELECT 1 FROM user_days d WHERE d.user_id = x.user_id AND d.day = x.day)`);
+  // Liens de campagne (/l/<slug>) : chaque clic humain est enregistré ; les inscrits gardent
+  // le slug dans users.source. visitor = cookie anonyme pour compter les personnes uniques.
+  await sql`
+    CREATE TABLE IF NOT EXISTS campaign_links (
+      id SERIAL PRIMARY KEY,
+      slug TEXT UNIQUE NOT NULL,
+      name TEXT NOT NULL,
+      created_by INT REFERENCES users(id) ON DELETE SET NULL,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+    )`;
+  await sql`
+    CREATE TABLE IF NOT EXISTS link_clicks (
+      id BIGSERIAL PRIMARY KEY,
+      link_id INT NOT NULL REFERENCES campaign_links(id) ON DELETE CASCADE,
+      visitor TEXT NOT NULL,
+      known BOOLEAN NOT NULL DEFAULT false,
+      user_id INT REFERENCES users(id) ON DELETE SET NULL,
+      at TIMESTAMPTZ NOT NULL DEFAULT now()
+    )`;
+  await sql`CREATE INDEX IF NOT EXISTS link_clicks_link ON link_clicks (link_id)`;
 }
 
-const BOOT_REV = "13"; // à incrémenter quand le schéma ou la logique d'initialisation change
+const BOOT_REV = "14"; // à incrémenter quand le schéma ou la logique d'initialisation change
 
 /**
  * Initialise la base au premier accès de chaque instance serveur (idempotent).

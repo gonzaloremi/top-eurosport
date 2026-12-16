@@ -11,7 +11,8 @@ import { displayName, insertAthlete, mergeAthletes, toLite } from "@/lib/athlete
 import { safeNext } from "@/lib/safe-next";
 import { cleanPseudo, isValidPseudo } from "@/lib/pseudo";
 import { cleanEmail, hashToken, isValidEmail, newToken, sendMail } from "@/lib/email";
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
+import { SRC_COOKIE, VISITOR_COOKIE, cleanSource, slugify } from "@/lib/campaign";
 
 export type FormState = { error?: string; ok?: string } | undefined;
 
@@ -37,18 +38,24 @@ export async function register(_: FormState, fd: FormData): Promise<FormState> {
   const [mailTaken] = await sql`SELECT 1 FROM users WHERE lower(email) = ${email}`;
   if (mailTaken) return { error: "Un compte existe déjà avec cet e-mail. Connecte-toi (mot de passe oublié ? lien sous le formulaire)." };
   const hash = await bcrypt.hash(password, 10);
+  // Provenance : ?src= du lien, sinon le dernier lien de campagne cliqué (cookie 30 jours)
+  const jar = await cookies();
+  const source = cleanSource(str(fd, "src")) || cleanSource(jar.get(SRC_COOKIE)?.value ?? "") || null;
   let user;
   try {
     // le tout premier compte devient admin
     [user] = await sql`
       INSERT INTO users (username, display_name, password_hash, email, is_admin, source)
       VALUES (${username}, ${displayName}, ${hash}, ${email}, NOT EXISTS (SELECT 1 FROM users),
-              ${str(fd, "src").toLowerCase().replace(/[^a-z0-9_-]/g, "").slice(0, 30) || null})
+              ${source})
       RETURNING id`;
   } catch (e) {
     if ((e as { code?: string }).code === "23505") return { error: "Ce pseudo ou cet e-mail est déjà pris." };
     throw e;
   }
+  const visitor = jar.get(VISITOR_COOKIE)?.value;
+  if (visitor) await sql`UPDATE link_clicks SET user_id = ${user.id} WHERE visitor = ${visitor} AND user_id IS NULL`;
+  if (jar.has(SRC_COOKIE)) jar.delete(SRC_COOKIE);
   await createSession(user.id);
   // Nouvel inscrit : directement sur ses pronos, avec la carte de bienvenue
   redirect(next === "/" || next === "/pronos" ? "/pronos?bienvenue=tous" : next);
@@ -330,6 +337,31 @@ export async function rotateAnalyticsToken(_: FormState): Promise<FormState> {
   await sql`INSERT INTO settings (key, value) VALUES ('analytics_token_hash', ${hash})
             ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`;
   return { ok: token };
+}
+
+// ---------- Admin : liens de campagne ----------
+
+export async function createCampaignLink(_: FormState, fd: FormData): Promise<FormState> {
+  const me = await requireAdmin();
+  const name = str(fd, "name").replace(/\s+/g, " ").slice(0, 80);
+  if (name.length < 2) return { error: "Donne un nom au lien (ex : Groupe Ski passion – post 1)." };
+  const base = slugify(name);
+  const taken = new Set(
+    (await sql<{ slug: string }[]>`SELECT slug FROM campaign_links WHERE slug = ${base} OR slug LIKE ${base + "-%"}`).map((r) => r.slug)
+  );
+  let slug = base;
+  for (let i = 2; taken.has(slug); i++) slug = `${base}-${i}`;
+  await sql`INSERT INTO campaign_links (slug, name, created_by) VALUES (${slug}, ${name}, ${me.id})`;
+  revalidatePath("/admin");
+  return { ok: slug };
+}
+
+export async function renameCampaignLink(fd: FormData) {
+  await requireAdmin();
+  const name = str(fd, "name").replace(/\s+/g, " ").slice(0, 80);
+  const id = intId(str(fd, "id"));
+  if (name.length >= 2 && id) await sql`UPDATE campaign_links SET name = ${name} WHERE id = ${id}`;
+  revalidatePath("/admin");
 }
 
 // ---------- Admin : joueurs ----------

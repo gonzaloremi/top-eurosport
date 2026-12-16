@@ -17,7 +17,7 @@ export default async function Connexion({
   const sp = await searchParams;
   const mode = typeof sp.mode === "string" ? sp.mode : undefined;
   const next = safeNext(sp.next);
-  const src = typeof sp.src === "string" ? sp.src.slice(0, 30) : undefined;
+  const src = typeof sp.src === "string" ? sp.src.slice(0, 40) : undefined;
   const u = typeof sp.u === "string" ? sp.u.slice(0, 40) : undefined;
   if (await getUser()) redirect(next);
   await ensureSchema();

@@ -1025,3 +1025,26 @@ body:has(.login-hero) .wordmark .mark.badge { font-size: 1.7rem; }
 .active-list th { text-align: left; font-size: 0.75rem; color: var(--muted); font-weight: 700; padding: 4px 6px; }
 .active-list td { padding: 7px 6px; border-top: 1px solid var(--surface-2); }
 .active-list th:nth-child(n+3), .active-list td:nth-child(n+3) { text-align: right; white-space: nowrap; }
+
+/* Admin : liens de campagne */
+.campaigns { padding: 0 16px 16px; }
+.campaigns > p { margin: 0 0 4px; }
+.camp-new { margin-top: 4px; background: var(--surface-2); border-radius: 12px; padding: 10px 12px; font-size: 0.9rem; }
+.camp-new .row { margin-top: 6px; gap: 8px; }
+.camp-new input { font-family: ui-monospace, monospace; font-size: 0.85rem; }
+.camp { border: 1.5px solid var(--line); border-radius: 14px; padding: 12px; margin-top: 12px; }
+.camp-head { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; justify-content: space-between; }
+.camp-head strong { font-size: 1.02rem; }
+.camp-url { display: flex; align-items: center; gap: 8px; margin: 6px 0 10px; min-width: 0; }
+.camp-url code { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.82rem; color: var(--muted); }
+.camp-url .pill { padding: 4px 12px; font-size: 0.8rem; cursor: pointer; }
+.funnel { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.funnel > div { background: var(--surface-2); border-radius: 10px; padding: 8px 10px; display: flex; flex-direction: column; min-width: 0; }
+.funnel strong { font-size: 1.3rem; line-height: 1.1; }
+.funnel span { font-size: 0.72rem; color: var(--muted); }
+.funnel .hl { outline: 2px solid var(--blue); outline-offset: -2px; }
+@media (max-width: 520px) { .funnel { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.camp > p { margin: 8px 0 0; }
+.camp-edit { margin-top: 6px; }
+.camp-edit summary { cursor: pointer; }
+.camp-edit .add-league { margin-top: 6px; }

@@ -23,6 +23,13 @@ export async function setupAnalytics(sql: Db) {
       SELECT a.user_id AS player_id, u.display_name AS player, a.day, a.via, a.visits, a.measured
       FROM public.activity_days a JOIN users u ON u.id = a.user_id;
 
+    CREATE OR REPLACE VIEW analytics.campaign_links AS
+      SELECT l.id AS link_id, l.slug, l.name, l.created_at FROM public.campaign_links l;
+
+    CREATE OR REPLACE VIEW analytics.link_clicks AS
+      SELECT c.link_id, l.slug, c.visitor, c.known, c.user_id AS player_id, c.at
+      FROM public.link_clicks c JOIN public.campaign_links l ON l.id = c.link_id;
+
     CREATE OR REPLACE VIEW analytics.leagues AS
       SELECT l.id AS league_id, l.name, l.code, l.owner_id AS owner_player_id, l.created_at,
              (SELECT count(*) FROM league_members m WHERE m.league_id = l.id)::int AS members
@@ -42,7 +49,7 @@ export async function setupAnalytics(sql: Db) {
              p.athlete_id, p.athlete, a.sport, a.country, p.updated_at
       FROM predictions p JOIN users u ON u.id = p.user_id LEFT JOIN athletes a ON a.id = p.athlete_id
       -- les pronos restent secrets jusqu'à la clôture (21 décembre 23:59, heure de Paris)
-      WHERE now() >= make_timestamptz(p.season, 12, 16, 0, 0, 0, 'Europe/Paris')
+      WHERE now() >= make_timestamptz(p.season, 12, 22, 0, 0, 0, 'Europe/Paris')
         AND p.position <= 10; -- la réserve (11-15) reste privée
 
     CREATE OR REPLACE VIEW analytics.results AS
@@ -125,6 +132,8 @@ export async function readerClient(owner: Db): Promise<postgres.Sql> {
 
 export const ANALYTICS_DOC = {
   players: "player_id, player, is_admin, created_at, source (provenance campagne, ex. insta), leagues, leagues_created, invited_at (a touché « Inviter »), has_email",
+  campaign_links: "link_id, slug, name, created_at — lien /l/<slug> ; les inscrits venus par ce lien ont players.source = slug",
+  link_clicks: "link_id, slug, visitor (cookie anonyme), known (déjà joueur sur cet appareil), player_id (rempli s'il s'est inscrit ensuite), at — robots d'aperçu exclus",
   leagues: "league_id, name, code, owner_player_id, created_at, members",
   activity: "player_id, player, day (date, heure de Paris), via ('app' installée | 'mobile' | 'ordi' | 'integre' = navigateur Messenger/Facebook/Instagram | 'estime'), visits (visites ce jour-là, 0 si estimé), measured (false = jour reconstitué d'après les actions : inscription, pronos, ligues). DAU = count(DISTINCT player_id) par day",
   league_members: "league_id, league, code, player_id, player, joined_at",

@@ -7,6 +7,7 @@ import { currentSeason } from "@/lib/season";
 import { flag, genderLabel, search } from "@/lib/search";
 import { adminAddMember, adminDeleteUser, adminResetLink, adminRemoveMember, editAthlete, linkLegacy, mergeAthlete, proposeAthlete, rotateAnalyticsToken, saveResults, setAdmin } from "../actions";
 import { ActivitySection } from "./activity";
+import { CampaignSection } from "./campaigns";
 import { AdminAddMemberForm, AdminResetForm, ConfirmButton, TokenForm, Top10Form } from "../components/forms";
 
 export default async function Admin({ searchParams }: { searchParams: Promise<{ saison?: string; vue?: string; actifs?: string }> }) {
@@ -60,6 +61,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
       </div>
 
       <ActivitySection list={actifs === "jour" || actifs === "semaine" ? actifs : undefined} />
+      <CampaignSection />
 
       <details className="admin-fold" open={todo > 0}>
         <summary>

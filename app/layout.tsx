@@ -13,8 +13,18 @@ import "./globals.css";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://top-eurosport.vercel.app"),
   title: "Top 10 de l'année",
   description: "Devine les tops 10 Eurosport France et Monde de l'année entre amis et en famille.",
+  openGraph: {
+    type: "website",
+    locale: "fr_FR",
+    siteName: "Top 10 de l'année",
+    title: "Devine le top 10 Eurosport de l'année 🏆",
+    description: "Monde + France : fais tes pronos avant le 21 décembre et défie tes amis.",
+    images: [{ url: "/og.png?v=1", width: 1200, height: 630, alt: "Top 10 – Devine le top 10 Eurosport de l'année" }],
+  },
+  twitter: { card: "summary_large_image" },
   appleWebApp: { capable: true, title: "Top10", statusBarStyle: "default" },
   icons: {
     icon: [

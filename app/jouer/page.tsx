@@ -8,7 +8,7 @@ import { getUser } from "@/lib/auth";
  */
 export default async function Jouer({ searchParams }: { searchParams: Promise<{ src?: string | string[] }> }) {
   const sp = await searchParams;
-  const src = typeof sp.src === "string" ? sp.src.toLowerCase().replace(/[^a-z0-9_-]/g, "").slice(0, 30) : "";
+  const src = typeof sp.src === "string" ? sp.src.toLowerCase().replace(/[^a-z0-9_-]/g, "").slice(0, 40) : "";
   if (await getUser()) redirect("/pronos");
   redirect(`/connexion?${new URLSearchParams({ mode: "inscription", next: "/pronos?bienvenue=tous", ...(src ? { src } : {}) })}`);
 }

@@ -574,3 +574,26 @@ export function AdminAddMemberForm({ action, userId, leagues }: { action: Action
     </form>
   );
 }
+
+export function CampaignLinkForm({ action, base }: { action: Action; base: string }) {
+  const [state, formAction] = useActionState(action, undefined);
+  const url = state?.ok ? `${base}/l/${state.ok}` : "";
+  return (
+    <form action={formAction} className="stack" key={state?.ok ?? "new"}>
+      <div className="add-league">
+        <input name="name" required maxLength={80} placeholder="Nom de la publication" aria-label="Nom du lien" />
+        <Submit className="btn">+ Créer le lien</Submit>
+      </div>
+      {state?.error && <p className="error">{state.error}</p>}
+      {url && (
+        <div className="camp-new">
+          <span>✅ Lien prêt, à coller dans la publication :</span>
+          <div className="row">
+            <input readOnly value={url} onFocus={(e) => e.currentTarget.select()} />
+            <CopyButton text={url} label="Copier" />
+          </div>
+        </div>
+      )}
+    </form>
+  );
+}
