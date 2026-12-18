@@ -3,7 +3,7 @@ import { sql, ensureSchema } from "@/lib/db";
 import { getResults, revealState } from "@/lib/data";
 import { currentSeason, isLocked, type Category } from "@/lib/season";
 import { flag, shortName } from "@/lib/search";
-import { FichePicks } from "../components/fiche-picks";
+import { FichePicks, HiddenBlock } from "../components/fiche-picks";
 
 // Drapeaux des athlètes historiques absents du catalogue
 const EXTRA_FLAGS: Record<string, string> = { "Simone Biles": "US" };
@@ -38,13 +38,7 @@ export default async function TopEurosport({ searchParams }: { searchParams: Pro
 
   const list = (c: Category) => {
     if (!results || !reveal) return null;
-    const out: ({ from: number; to: number } | { i: number })[] = [];
-    results[c].forEach((a, i) => {
-      const last = out.at(-1);
-      if (a.name) out.push({ i });
-      else if (last && "from" in last && last.to === i) last.to = i + 1;
-      else out.push({ from: i + 1, to: i + 1 });
-    });
+    const hidden = results[c].map((a, i) => i + 1).filter((pos) => !results[c][pos - 1].name);
     const isNew = (pos: number) => !!inProgress && reveal.latest.some((l) => l.category === c && l.position === pos);
     return (
       <section className={`soft-card tone-${c === "monde" ? "arc" : "bleu"} fiche-list`}>
@@ -53,21 +47,25 @@ export default async function TopEurosport({ searchParams }: { searchParams: Pro
           {inProgress && <span className="muted small">{reveal[c].count}/10 dévoilées</span>}
         </div>
         <ol className="fiche-picks" style={{ marginTop: 10 }}>
-          {out.map((g) => {
-            if ("from" in g)
-              return (
-                <li key={`r${g.from}`} className="fp hidden-range">
-                  <span className="medal">{g.from === g.to ? g.from : `${g.from}–${g.to}`}</span>
-                  <div className="fp-tile">🔒 À dévoiler</div>
+          {hidden.length > 0 && (
+            <HiddenBlock from={hidden[0]} to={hidden.at(-1)!}>
+              {hidden.map((pos) => (
+                <li key={pos} className="fp waiting">
+                  <span className={`medal ${pos <= 3 ? `m${pos}` : ""}`}>{pos}</span>
+                  <div className="fp-tile"><span className="fp-lock">🔒</span><span className="fp-name"><small>À dévoiler</small></span></div>
                 </li>
-              );
-            const a = results[c][g.i];
+              ))}
+            </HiddenBlock>
+          )}
+          {results[c].map((a0, i) => {
+            if (!a0.name) return null;
+            const a = results[c][i];
             const info = a.id ? athletes.get(a.id) : undefined;
             const cc = info?.country.trim() || EXTRA_FLAGS[a.name] || (c === "france" ? "FR" : "");
             const st = a.id ? pickStat.get(`${c}-${a.id}`) : undefined;
             return (
-              <li key={g.i} className={`fp ${isNew(g.i + 1) ? "fresh" : ""}`}>
-                <span className={`medal ${g.i < 3 ? `m${g.i + 1}` : ""}`}>{g.i + 1}</span>
+              <li key={i} className={`fp ${isNew(i + 1) ? "fresh" : ""}`}>
+                <span className={`medal ${i < 3 ? `m${i + 1}` : ""}`}>{i + 1}</span>
                 <div className="fp-tile">
                   <span className="flag">{cc ? flag(cc) : "🏳️"}</span>
                   <span className="fp-name">
@@ -75,11 +73,11 @@ export default async function TopEurosport({ searchParams }: { searchParams: Pro
                     <small>
                       {info?.sport ?? ""}
                       {players > 0 && season === now && (
-                        <> · {st ? `${st.n} joueur${st.n > 1 ? "s" : ""} l'avai${st.n > 1 ? "ent" : "t"}${st.exact ? ` (${st.exact} pile à la ${place(g.i + 1)})` : ""}` : "personne ne l'avait"}</>
+                        <> · {st ? `${st.n} joueur${st.n > 1 ? "s" : ""} l'avai${st.n > 1 ? "ent" : "t"}${st.exact ? ` (${st.exact} pile à la ${place(i + 1)})` : ""}` : "personne ne l'avait"}</>
                       )}
                     </small>
                   </span>
-                  {isNew(g.i + 1) && <span className="chip new">nouveau</span>}
+                  {isNew(i + 1) && <span className="chip new">nouveau</span>}
                 </div>
               </li>
             );

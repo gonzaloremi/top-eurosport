@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { Jersey } from "./jersey";
 import { ExpandableStandings } from "./expandable-standings";
 
 export type JerseyKey = "jaune" | "arc" | "bleu";
@@ -9,8 +8,8 @@ type Row = Parameters<typeof ExpandableStandings>[0]["rows"][number];
 
 export const JERSEYS: { k: JerseyKey; label: string; sub: string; variant: "yellow" | "rainbow" | "blue"; max: number }[] = [
   { k: "jaune", label: "Jaune", sub: "Monde + France", variant: "yellow", max: 60 },
-  { k: "arc", label: "Arc-en-ciel", sub: "Top 10 Monde", variant: "rainbow", max: 30 },
-  { k: "bleu", label: "Bleu", sub: "Top 10 France", variant: "blue", max: 30 },
+  { k: "arc", label: "Arc-en-ciel", sub: "Monde", variant: "rainbow", max: 30 },
+  { k: "bleu", label: "Bleu", sub: "France", variant: "blue", max: 30 },
 ];
 
 /** Classement : un bouton par maillot, un seul classement affiché à la fois (bascule instantanée). */
@@ -38,7 +37,6 @@ export function JerseyTabs({
         {JERSEYS.map((t) => (
           <button key={t.k} type="button" role="tab" aria-selected={t.k === active}
             className={`jersey-tab tone-${t.k} ${t.k === active ? "on" : ""}`} onClick={() => pick(t.k)}>
-            <Jersey variant={t.variant} size={34} tilt={t.k === active ? -8 : 0} />
             <span className="jt-label">{t.label}</span>
             <span className="jt-sub">{t.sub}</span>
           </button>
@@ -48,7 +46,7 @@ export function JerseyTabs({
       <section className={`soft-card tone-${active} jersey-board`} role="tabpanel">
         <div className="jb-head">
           <div>
-            <div className="kicker">{tab.sub} · max {tab.max} pts {help[active]}</div>
+            <div className="kicker">{tab.k === "jaune" ? tab.sub : `Top 10 ${tab.sub}`} · max {tab.max} pts {help[active]}</div>
             <h2>Maillot {tab.label}</h2>
           </div>
           {published && me && (

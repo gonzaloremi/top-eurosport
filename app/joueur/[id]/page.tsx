@@ -8,7 +8,7 @@ import { currentSeason, isLocked, type Category } from "@/lib/season";
 import { flag, shortName } from "@/lib/search";
 import { standingRows } from "../../components/standings";
 import { Jersey } from "../../components/jersey";
-import { FichePicks } from "../../components/fiche-picks";
+import { FichePicks, HiddenBlock } from "../../components/fiche-picks";
 
 const place = (n: number) => (n === 1 ? "1er" : `${n}e`);
 
@@ -53,15 +53,39 @@ export default async function Fiche({
   const list = (c: Category) => {
     if (!d || !raw) return <p className="muted fiche-empty">Pas de prono pour ce top.</p>;
     const lines = d[c].details;
-    if (!mine && d[c].revealed === 0)
-      return <p className="muted fiche-empty">🔒 Ses pronos se dévoilent place par place, avec le top 10 Eurosport.</p>;
-    const out: ({ from: number; to: number } | (typeof lines)[number])[] = [];
-    for (const l of lines) {
-      const last = out.at(-1);
-      if (!(l.hidden && !mine)) out.push(l);
-      else if (last && "from" in last && last.to === l.position - 1) last.to = l.position;
-      else out.push({ from: l.position, to: l.position });
-    }
+    const hidden = lines.filter((l) => l.hidden);
+    const hiddenFirst = hidden.length > 0 && hidden[0].position < (lines.find((l) => !l.hidden)?.position ?? 11);
+    const row = (g: (typeof lines)[number]) => {
+      const slot = raw[c][g.position - 1];
+      const a = slot?.id ? athletes.get(slot.id) : undefined;
+      const secret = g.hidden && !mine;
+      return (
+        <li key={g.position} className={`fp ${g.hidden ? "waiting" : ""}`}>
+          <span className={`medal ${g.position <= 3 ? `m${g.position}` : ""}`}>{g.position}</span>
+          <div className="fp-tile">
+            {secret ? (
+              <span className="fp-lock">🔒</span>
+            ) : (
+              <>
+                <span className="flag">{a ? flag(a.country.trim()) : g.athlete ? "🏳️" : ""}</span>
+                <span className="fp-name">
+                  <span className="nm">{g.athlete ? (a ? shortName(a.display_name, a.last_name) : g.athlete) : <span className="muted">—</span>}</span>
+                  {g.athlete && <small>{a?.sport ?? ""}</small>}
+                </span>
+                {!g.hidden && g.athlete && published &&
+                  (g.pending ? <span className="pts pts-wait" title="Peut encore apparaître plus haut">?</span>
+                    : <span className={`pts pts-${g.points}`}>{g.points}</span>)}
+              </>
+            )}
+          </div>
+        </li>
+      );
+    };
+    const block = (
+      <HiddenBlock key="hidden" from={hidden[0]?.position ?? 1} to={hidden.at(-1)?.position ?? 1}>
+        {hidden.map(row)}
+      </HiddenBlock>
+    );
     const exact = lines.filter((l) => l.points === 3).length;
     const inTop = lines.filter((l) => l.points === 1).length;
     return (
@@ -77,34 +101,9 @@ export default async function Fiche({
           </p>
         )}
         <ol className="fiche-picks">
-          {out.map((g) =>
-            "from" in g ? (
-              <li key={`r${g.from}`} className="fp hidden-range">
-                <span className="medal">{g.from === g.to ? g.from : `${g.from}–${g.to}`}</span>
-                <div className="fp-tile">🔒 Pas encore dévoilé</div>
-              </li>
-            ) : (
-              (() => {
-                const slot = raw[c][g.position - 1];
-                const a = slot?.id ? athletes.get(slot.id) : undefined;
-                return (
-                  <li key={g.position} className={`fp ${g.hidden ? "waiting" : ""}`}>
-                    <span className={`medal ${g.position <= 3 ? `m${g.position}` : ""}`}>{g.position}</span>
-                    <div className="fp-tile">
-                      <span className="flag">{a ? flag(a.country.trim()) : g.athlete ? "🏳️" : ""}</span>
-                      <span className="fp-name">
-                        <span className="nm">{g.athlete ? (a ? shortName(a.display_name, a.last_name) : g.athlete) : <span className="muted">—</span>}</span>
-                        {g.athlete && <small>{g.hidden ? "place pas encore dévoilée" : a?.sport ?? ""}</small>}
-                      </span>
-                      {!g.hidden && g.athlete && published &&
-                        (g.pending ? <span className="pts pts-wait" title="Peut encore apparaître plus haut">?</span>
-                          : <span className={`pts pts-${g.points}`}>{g.points}</span>)}
-                    </div>
-                  </li>
-                );
-              })()
-            )
-          )}
+          {hiddenFirst && hidden.length > 0 && block}
+          {lines.filter((l) => !l.hidden).map(row)}
+          {!hiddenFirst && hidden.length > 0 && block}
         </ol>
       </section>
     );

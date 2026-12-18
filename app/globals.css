@@ -1087,7 +1087,7 @@ body:has(.login-hero) .wordmark .mark.badge { font-size: 1.7rem; }
 .jersey-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 14px; }
 .jersey-tab {
   position: relative; overflow: hidden; display: flex; flex-direction: column; align-items: center; gap: 2px;
-  padding: 13px 6px 9px; border-radius: 16px; cursor: pointer; font-family: var(--body);
+  padding: 16px 6px 11px; border-radius: 16px; cursor: pointer; font-family: var(--body);
   background: var(--surface-2); color: var(--muted); border: 2px solid var(--line);
   transition: transform .1s ease, box-shadow .1s ease;
 }
@@ -1176,3 +1176,8 @@ body:has(.login-hero) .wordmark .mark.badge { font-size: 1.7rem; }
 .reveal-status small { display: block; color: var(--muted); font-weight: 600; margin-top: 2px; }
 .rs-dot { flex: none; width: 10px; height: 10px; margin-top: 6px; border-radius: 50%; background: #e63946; animation: rs-pulse 1.4s ease-in-out infinite; }
 @keyframes rs-pulse { 50% { box-shadow: 0 0 0 6px rgba(230,57,70,0.18); } }
+.fp-toggle { list-style: none; }
+.fp-toggle .draft-toggle { margin: 0 0 2px; }
+.fp-lock { font-size: 1.05rem; opacity: 0.8; }
+.fp.waiting .fp-tile { background: #f6f3ea; }
+.fp.waiting .medal { opacity: 0.6; }

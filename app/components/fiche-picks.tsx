@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { Jersey } from "./jersey";
 
 /** Fiche joueur : bascule entre ses pronos Monde (arc-en-ciel) et France (bleu). */
 export function FichePicks({ initial, monde, france }: { initial: "monde" | "france"; monde: ReactNode; france: ReactNode }) {
@@ -9,11 +8,10 @@ export function FichePicks({ initial, monde, france }: { initial: "monde" | "fra
   return (
     <>
       <div className="jersey-tabs two" role="tablist" aria-label="Top 10">
-        {([["monde", "Arc-en-ciel", "Top 10 Monde", "rainbow", "arc"], ["france", "Bleu", "Top 10 France", "blue", "bleu"]] as const).map(
-          ([k, label, sub, variant, tone]) => (
+        {([["monde", "Arc-en-ciel", "Monde", "arc"], ["france", "Bleu", "France", "bleu"]] as const).map(
+          ([k, label, sub, tone]) => (
             <button key={k} type="button" role="tab" aria-selected={cat === k}
               className={`jersey-tab tone-${tone} ${cat === k ? "on" : ""}`} onClick={() => setCat(k)}>
-              <Jersey variant={variant} size={30} tilt={cat === k ? -8 : 0} />
               <span className="jt-label">{label}</span>
               <span className="jt-sub">{sub}</span>
             </button>
@@ -21,6 +19,23 @@ export function FichePicks({ initial, monde, france }: { initial: "monde" | "fra
         )}
       </div>
       <div role="tabpanel">{cat === "monde" ? monde : france}</div>
+    </>
+  );
+}
+
+/** Places pas encore dévoilées : style « brouillon » des pronos, repliable, déplié par défaut. */
+export function HiddenBlock({ from, to, children }: { from: number; to: number; children: ReactNode }) {
+  const [open, setOpen] = useState(true);
+  const n = to - from + 1;
+  return (
+    <>
+      <li className="fp-toggle">
+        <button type="button" className="draft-toggle" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+          {open ? "▴ Replier les places à dévoiler" : `▾ ${n} place${n > 1 ? "s" : ""} à dévoiler (${n > 1 ? `${from}–${to}` : from})`}
+          {open && <span>dévoilées une par une avec le verdict Eurosport</span>}
+        </button>
+      </li>
+      {open && children}
     </>
   );
 }

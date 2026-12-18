@@ -31,7 +31,6 @@ export function ExpandableStandings({
             {r.move > 0 ? `▲${r.move}` : r.move < 0 ? `▼${-r.move}` : "="}
           </span>
         )}
-        {published && !!r.gain && <span className="gain">+{r.gain}</span>}
         {published && (
           <span className="score">
             {r.pts}
