@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
+import { Pane } from "./pane";
 import { ExpandableStandings } from "./expandable-standings";
 
 export type JerseyKey = "jaune" | "arc" | "bleu";
@@ -43,7 +44,7 @@ export function JerseyTabs({
         ))}
       </div>
 
-      <section className={`soft-card tone-${active} jersey-board`} role="tabpanel">
+      <Pane tone={active} className="jersey-board" role="tabpanel">
         <div className="jb-head">
           <div>
             <div className="kicker">{tab.k === "jaune" ? tab.sub : `Top 10 ${tab.sub}`} · max {tab.max} pts {help[active]}</div>
@@ -61,7 +62,7 @@ export function JerseyTabs({
         {rows[active].length === 0 && empty ? empty : (
           <ExpandableStandings key={active} rows={rows[active]} meId={meId} published={published} linkQuery={q} />
         )}
-      </section>
+      </Pane>
     </>
   );
 }

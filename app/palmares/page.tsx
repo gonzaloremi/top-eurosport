@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Pane } from "../components/pane";
 import { sql, ensureSchema } from "@/lib/db";
 import { getResults, revealState } from "@/lib/data";
 import { currentSeason, isLocked, type Category } from "@/lib/season";
@@ -41,7 +42,7 @@ export default async function TopEurosport({ searchParams }: { searchParams: Pro
     const hidden = results[c].map((a, i) => i + 1).filter((pos) => !results[c][pos - 1].name);
     const isNew = (pos: number) => !!inProgress && reveal.latest.some((l) => l.category === c && l.position === pos);
     return (
-      <section className={`soft-card tone-${c === "monde" ? "arc" : "bleu"} fiche-list`}>
+      <Pane tone={c === "monde" ? "arc" : "bleu"} className="fiche-list">
         <div className="fl-head">
           <h2>Top 10 {c === "monde" ? "Monde" : "France"}</h2>
           {inProgress && <span className="muted small">{reveal[c].count}/10 dévoilées</span>}
@@ -83,7 +84,7 @@ export default async function TopEurosport({ searchParams }: { searchParams: Pro
             );
           })}
         </ol>
-      </section>
+      </Pane>
     );
   };
 

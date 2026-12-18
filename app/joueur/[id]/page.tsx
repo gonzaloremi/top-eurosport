@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Pane } from "../../components/pane";
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { sql, ensureSchema } from "@/lib/db";
@@ -89,7 +90,7 @@ export default async function Fiche({
     const exact = lines.filter((l) => l.points === 3).length;
     const inTop = lines.filter((l) => l.points === 1).length;
     return (
-      <section className={`soft-card tone-${c === "monde" ? "arc" : "bleu"} fiche-list`}>
+      <Pane tone={c === "monde" ? "arc" : "bleu"} className="fiche-list">
         <div className="fl-head">
           <h2>Top 10 {c === "monde" ? "Monde" : "France"}</h2>
           {published && <span className="fl-pts">{d[c].total}<small> pt{d[c].total > 1 ? "s" : ""}</small></span>}
@@ -105,7 +106,7 @@ export default async function Fiche({
           {lines.filter((l) => !l.hidden).map(row)}
           {!hiddenFirst && hidden.length > 0 && block}
         </ol>
-      </section>
+      </Pane>
     );
   };
 

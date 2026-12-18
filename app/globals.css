@@ -1181,3 +1181,39 @@ body:has(.login-hero) .wordmark .mark.badge { font-size: 1.7rem; }
 .fp-lock { font-size: 1.05rem; opacity: 0.8; }
 .fp.waiting .fp-tile { background: #f6f3ea; }
 .fp.waiting .medal { opacity: 0.6; }
+
+/* ============ Alignement sur le style « Mes pronos » (doux) ============ */
+.yellow-band { height: 14px; background: linear-gradient(90deg, #ffd84d, #ffc21a); }
+.pane { margin: 0 0 18px; }
+.pane .art { min-height: 0; padding: 22px 20px 18px; }
+.pane h2 { font-size: 2.2rem; }
+.theme-rainbow .jb-me { background: #f1eee4; }
+.theme-blue .jb-me { background: rgba(255,255,255,0.12); }
+.jb-hint { color: inherit; opacity: 0.55; }
+.theme-rainbow .standings li { border-bottom-color: var(--stroke); }
+
+.fp-tile { border: 1px solid var(--stroke-strong); background: #fff; border-radius: 12px; min-height: 46px; color: #141414; }
+.theme-blue .fp-tile { border: 1px solid rgba(255,255,255,0.16); background: rgba(255,255,255,0.1); color: #fff; }
+.fp-name small { color: inherit; opacity: 0.7; }
+.fp .medal { width: 32px; height: 32px; }
+.theme-rainbow .fp .medal:not(.m1):not(.m2):not(.m3) { background: transparent; color: #8a8579; }
+.theme-blue .fp .medal:not(.m1):not(.m2):not(.m3) { background: transparent; color: rgba(255,255,255,0.7); }
+.fp.waiting .fp-tile { opacity: 0.5; border-style: solid; background: inherit; }
+.theme-rainbow .fp.waiting .fp-tile { background: #fff; }
+.fp.waiting .medal { opacity: 0.5; }
+.fp.fresh .fp-tile { border-color: transparent; box-shadow: 0 0 0 2px #ffcd2e; }
+.fl-pts small { color: inherit; opacity: 0.7; }
+.theme-blue .pts-wait { color: rgba(255,255,255,0.75); border-color: rgba(255,255,255,0.35); }
+.fiche-list .fl-head h2 { font-size: 2.1rem; }
+
+/* Boutons et tuiles : contours fins, ombre douce */
+.scope-select select { border: 1px solid var(--stroke-strong); box-shadow: var(--shadow-chunky); }
+.jersey-tab { border: 1px solid var(--stroke); background: var(--surface-2); }
+.jersey-tab.on { background: var(--surface); color: var(--ink); border-color: var(--stroke-strong); transform: none;
+  box-shadow: 0 1px 2px rgba(0,0,0,0.06), 0 8px 20px -10px rgba(0,0,0,0.3); }
+.jersey-tab.on .jt-label { color: var(--ink); }
+.fs-tile { border: 1px solid var(--stroke); background: var(--surface); color: var(--ink); box-shadow: var(--shadow-chunky); }
+.fs-label, .fs-tile strong small { color: var(--muted); }
+.fh-avatar { border: 0; box-shadow: var(--shadow-chunky); }
+.reveal-link { border: 1px solid var(--stroke); box-shadow: var(--shadow-chunky); }
+.reveal-status { border: 1px solid var(--stroke); }
