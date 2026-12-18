@@ -127,15 +127,15 @@ export default async function Fiche({
         <div className="fiche-synth">
           {synth.map((s) => (
             <div key={s.k} className={`fs-tile tone-${s.tone}`}>
-              <Jersey variant={s.variant} size={30} />
+              <Jersey variant={s.variant} size={18} />
               <span className="fs-label">{s.label}</span>
               {published && s.row ? (
                 <>
                   <strong>{place(s.row.rank)}<small>/{s.of}</small></strong>
-                  <span className="fs-pts">{s.row.pts} pt{s.row.pts > 1 ? "s" : ""}</span>
+                  <span className="fs-pts">{s.row.pts} pt{s.row.pts > 1 ? "s" : ""}
                   {s.row.move !== undefined && s.row.move !== 0 && (
                     <span className={`move ${s.row.move > 0 ? "up" : "down"}`}>{s.row.move > 0 ? `▲${s.row.move}` : `▼${-s.row.move}`}</span>
-                  )}
+                  )}</span>
                 </>
               ) : (
                 <strong className="fs-wait">–</strong>

@@ -1217,3 +1217,22 @@ body:has(.login-hero) .wordmark .mark.badge { font-size: 1.7rem; }
 .fh-avatar { border: 0; box-shadow: var(--shadow-chunky); }
 .reveal-link { border: 1px solid var(--stroke); box-shadow: var(--shadow-chunky); }
 .reveal-status { border: 1px solid var(--stroke); }
+
+/* Bascule Monde / France : pas de bande façon maillot */
+.cat-switch .jersey-tab::before { display: none; }
+.cat-switch .jersey-tab { padding-top: 10px; padding-bottom: 10px; }
+
+/* Synthèse fiche joueur : tuiles compactes */
+.fiche-synth { gap: 6px; margin-bottom: 14px; }
+.fs-tile { display: grid; grid-template-columns: auto 1fr; align-items: center; column-gap: 5px; row-gap: 0;
+  padding: 8px 8px 7px; border-radius: 12px; box-shadow: none; }
+.fs-tile::before { height: 3px; }
+.fs-tile svg { grid-row: 1; }
+.fs-label { grid-row: 1; font-size: 0.7rem; }
+.fs-tile strong { grid-column: 1 / -1; font-size: 1.3rem; line-height: 1.1; margin-top: 2px; }
+.fs-tile strong small { font-size: 0.7rem; }
+.fs-pts { grid-column: 1 / -1; font-size: 0.72rem; color: var(--muted); display: flex; align-items: center; gap: 5px; }
+.fs-tile .move { margin-top: 0; font-size: 0.62rem; padding: 0 5px; }
+.cat-switch .jersey-tab { padding-top: 8px; padding-bottom: 8px; }
+.cat-switch .jt-sub { display: none; }
+.cat-switch .jt-label { font-size: 0.92rem; }

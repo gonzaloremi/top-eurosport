@@ -2,13 +2,13 @@
 
 import { useState, type ReactNode } from "react";
 
-/** Fiche joueur : bascule entre ses pronos Monde (arc-en-ciel) et France (bleu). */
+/** Bascule Top 10 Monde / France (sans bande de maillot, pour ne pas confondre avec les classements maillots). */
 export function FichePicks({ initial, monde, france }: { initial: "monde" | "france"; monde: ReactNode; france: ReactNode }) {
   const [cat, setCat] = useState(initial);
   return (
     <>
-      <div className="jersey-tabs two" role="tablist" aria-label="Top 10">
-        {([["monde", "Arc-en-ciel", "Monde", "arc"], ["france", "Bleu", "France", "bleu"]] as const).map(
+      <div className="jersey-tabs two cat-switch" role="tablist" aria-label="Top 10">
+        {([["monde", "🌍 Monde", "Top 10", "arc"], ["france", "🇫🇷 France", "Top 10", "bleu"]] as const).map(
           ([k, label, sub, tone]) => (
             <button key={k} type="button" role="tab" aria-selected={cat === k}
               className={`jersey-tab tone-${tone} ${cat === k ? "on" : ""}`} onClick={() => setCat(k)}>
