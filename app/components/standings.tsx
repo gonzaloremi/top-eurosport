@@ -55,29 +55,28 @@ export function JerseyCard(props: {
   );
 }
 
-function StandingsList({
-  rows, k, meId, published,
-}: { rows: { rank: number; row: Standing }[]; k: Key; meId: number; published: boolean }) {
-  if (rows.length === 0 && !published) return <p className="muted" style={{ marginTop: 12 }}>Personne n&apos;a envoyé ses pronos.</p>;
-  // rang avant la dernière révélation → flèches ▲▼ et points gagnés
+/** Lignes de classement d'un maillot, avec l'évolution depuis la dernière révélation. */
+export function standingRows(standings: Standing[], k: Key) {
+  const rows = ranked(standings, k);
   const withPrev = rows.filter((r) => r.row.prev);
   const prevRank = new Map(
     withPrev.length
       ? rankBy(withPrev.map((r) => r.row), (s) => s.prev![k], (s) => s.prev!.exact).map(({ rank, row }) => [row.userId, rank])
       : []
   );
-  return (
-    <ExpandableStandings
-      meId={meId}
-      published={published}
-      rows={rows.map(({ rank, row }) => {
-        const before = prevRank.get(row.userId);
-        return {
-          rank, id: row.userId, name: row.name, pts: row[k],
-          move: before !== undefined ? before - rank : undefined,
-          gain: row.prev ? row[k] - row.prev[k] : undefined,
-        };
-      })}
-    />
-  );
+  return rows.map(({ rank, row }) => {
+    const before = prevRank.get(row.userId);
+    return {
+      rank, id: row.userId, name: row.name, pts: row[k],
+      move: before !== undefined ? before - rank : undefined,
+      gain: row.prev ? row[k] - row.prev[k] : undefined,
+    };
+  });
+}
+
+function StandingsList({
+  rows, k, meId, published,
+}: { rows: { rank: number; row: Standing }[]; k: Key; meId: number; published: boolean }) {
+  if (rows.length === 0 && !published) return <p className="muted" style={{ marginTop: 12 }}>Personne n&apos;a envoyé ses pronos.</p>;
+  return <ExpandableStandings meId={meId} published={published} rows={standingRows(rows.map((r) => r.row), k)} />;
 }

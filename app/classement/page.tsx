@@ -3,19 +3,21 @@ import { requireUser } from "@/lib/auth";
 import { sql, ensureSchema } from "@/lib/db";
 import { computeStandings, getMembers, getMyLeagues, hasResults } from "@/lib/data";
 import { currentSeason, isLocked, timeLeft } from "@/lib/season";
-import { JerseyCard, YellowJersey } from "../components/standings";
+import { standingRows } from "../components/standings";
+import { JerseyTabs, type JerseyKey } from "../components/jersey-tabs";
+import { ScopeSelect } from "../components/scope-select";
 import { InfoTip } from "../components/info-tip";
-import { JerseysHelp } from "../components/jersey-help";
+import { JerseyHelp, JerseysHelp } from "../components/jersey-help";
 import { RevealBoard } from "../components/reveal-board";
 
 /** Classement général : tous les joueurs, toutes ligues confondues. */
-export default async function ClassementGeneral({ searchParams }: { searchParams: Promise<{ saison?: string; ligue?: string }> }) {
+export default async function ClassementGeneral({ searchParams }: { searchParams: Promise<{ saison?: string; ligue?: string; maillot?: string }> }) {
   const user = await requireUser();
   await ensureSchema();
   const now = currentSeason();
   const seasonRows = await sql`SELECT DISTINCT season FROM predictions WHERE position <= 10 ORDER BY season DESC`;
   const seasons = [...new Set([now, ...seasonRows.map((r) => r.season as number)])].filter((s) => s <= now).sort((a, b) => b - a);
-  const { saison, ligue } = await searchParams;
+  const { saison, ligue, maillot } = await searchParams;
   const season = saison && seasons.includes(Number(saison)) ? Number(saison) : now;
   const locked = isLocked(season);
 
@@ -35,17 +37,27 @@ export default async function ClassementGeneral({ searchParams }: { searchParams
   }).length;
   const published = hasResults(results);
 
+  const initial: JerseyKey = maillot === "arc" || maillot === "bleu" ? maillot : "jaune";
+  const seasonQ: Record<string, string> = season !== now ? { saison: String(season) } : {};
+  const scopes = [
+    { value: "", label: `🌍 Tous les joueurs`, href: `/classement?${new URLSearchParams(seasonQ)}` },
+    ...myLeagues.map((l) => ({ value: l.code, label: `🏆 ${l.name}`, href: `/classement?${new URLSearchParams({ ligue: l.code, ...seasonQ })}` })),
+  ];
+  const tip = (k: "total" | "monde" | "france", title: string) => (
+    <InfoTip label={title} kicker="Les maillots" title={title}><JerseyHelp k={k} /></InfoTip>
+  );
+
   return (
     <>
       <div className="section-title" style={{ marginTop: 6, flexWrap: "wrap" }}>
         <div>
           <div className="kicker">
-            {league ? "Ligue" : "Toutes les ligues"} · saison {season}{" "}
+            Saison {season}{" "}
             <InfoTip label="Comment ça marche" kicker="Comment ça marche" title="Les 3 maillots">
               <JerseysHelp />
             </InfoTip>
           </div>
-          <h1>{league ? league.name : "Tous les joueurs"}</h1>
+          <h1>Classement</h1>
         </div>
         {seasons.length > 1 && (
           <nav className="season-switch">
@@ -58,27 +70,17 @@ export default async function ClassementGeneral({ searchParams }: { searchParams
         )}
       </div>
 
-      <nav className="scope-switch" aria-label="Périmètre du classement">
-        <Link href={`/classement${season !== now ? `?saison=${season}` : ""}`} className={!league ? "active" : ""}>
-          🌍 Tous les joueurs
-        </Link>
-        {myLeagues.map((l) => (
-          <Link
-            key={l.id}
-            href={`/classement?${new URLSearchParams({ ligue: l.code, ...(season !== now ? { saison: String(season) } : {}) })}`}
-            className={league?.id === l.id ? "active" : ""}
-          >
-            {l.name}
-          </Link>
-        ))}
-      </nav>
+      <ScopeSelect options={scopes} value={league?.code ?? ""} />
+      <p className="muted small scope-count">
+        {players.length} joueur{players.length > 1 ? "s" : ""}
+        {locked && <> · {submitted.length} en lice</>}
+      </p>
 
       {!locked ? (
         <section className="card">
           <div className="kicker">Pronostics en cours</div>
           <h2 style={{ fontSize: "2rem" }}>Clôture dans {timeLeft(season)}</h2>
           <p className="muted" style={{ marginTop: 6 }}>
-            {players.length} joueur{players.length > 1 ? "s" : ""} inscrit{players.length > 1 ? "s" : ""} ·{" "}
             {complete} prono{complete > 1 ? "s" : ""} complet{complete > 1 ? "s" : ""}. Le classement
             s&apos;affichera après la clôture, avec les tops officiels.
           </p>
@@ -88,19 +90,22 @@ export default async function ClassementGeneral({ searchParams }: { searchParams
         </section>
       ) : (
         <>
-          {!published ? (
-            <p className="alert ok" style={{ marginBottom: 22 }}>
-              🔒 Pronos fermés · {submitted.length} joueurs en lice. Eurosport dévoile son top 10 place par place : le
-              classement se met à jour à chaque révélation.
+          {!published && (
+            <p className="alert ok" style={{ marginBottom: 16 }}>
+              🔒 Pronos fermés. Eurosport dévoile son top 10 place par place : le classement se met à jour à chaque révélation.
             </p>
-          ) : (
-            <RevealBoard results={results} reveal={reveal} season={season} />
           )}
-          <YellowJersey standings={standings} meId={user.id} published={published} />
-          <div className="grid2">
-            <JerseyCard k="monde" title="Maillot Arc-en-ciel" sub="Top 10 Monde" theme="theme-rainbow" variant="rainbow" standings={standings} meId={user.id} published={published} />
-            <JerseyCard k="france" title="Maillot Bleu" sub="Top 10 France" theme="theme-blue" variant="blue" standings={standings} meId={user.id} published={published} />
-          </div>
+          <JerseyTabs
+            key={league?.code ?? "all"}
+            initial={initial}
+            season={season}
+            meId={user.id}
+            published={published}
+            rows={{ jaune: standingRows(standings, "total"), arc: standingRows(standings, "monde"), bleu: standingRows(standings, "france") }}
+            help={{ jaune: tip("total", "Maillot jaune"), arc: tip("monde", "Maillot arc-en-ciel"), bleu: tip("france", "Maillot bleu") }}
+            empty={<p className="muted" style={{ marginTop: 12 }}>Personne n&apos;a envoyé ses pronos.</p>}
+          />
+          {published && <RevealBoard results={results} reveal={reveal} season={season} />}
         </>
       )}
     </>
