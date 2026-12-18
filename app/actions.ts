@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { sql, ensureSchema } from "@/lib/db";
 import { createSession, destroySession, getUser, requireUser, requireAdmin } from "@/lib/auth";
-import { CATEGORIES, PRONO_SLOTS, TOP, currentSeason, isLocked, type Category } from "@/lib/season";
+import { CATEGORIES, PRONO_SLOTS, TOP, currentSeason, isLocked, now as clock, type Category } from "@/lib/season";
 import { normalize, type Lite } from "@/lib/search";
 import { displayName, insertAthlete, mergeAthletes, toLite } from "@/lib/athletes";
 import { safeNext } from "@/lib/safe-next";
@@ -244,13 +244,23 @@ export async function saveResults(_: FormState, fd: FormData): Promise<FormState
   if (typeof lists === "string") return { error: lists };
   await sql.begin(async (tx) => {
     await tx`SELECT pg_advisory_xact_lock(727211)`;
+    // une place déjà dévoilée garde sa date de révélation (sert au « depuis la dernière révélation »)
+    const before = new Map(
+      (await tx<{ category: string; position: number; athlete: string; revealed_at: Date }[]>`
+        SELECT category, position, athlete, revealed_at FROM results WHERE season = ${season}`).map((r) => [
+        `${r.category}-${r.position}`,
+        r,
+      ])
+    );
     await tx`DELETE FROM results WHERE season = ${season}`;
     for (const c of CATEGORIES)
       for (let i = 0; i < 10; i++) {
         const s = lists[c][i];
-        if (s.name)
-          await tx`INSERT INTO results (season, category, position, athlete, athlete_id)
-                   VALUES (${season}, ${c}, ${i + 1}, ${s.name}, ${s.id})`;
+        if (!s.name) continue;
+        const prev = before.get(`${c}-${i + 1}`);
+        const at = prev && prev.athlete === s.name ? prev.revealed_at : clock();
+        await tx`INSERT INTO results (season, category, position, athlete, athlete_id, revealed_at)
+                 VALUES (${season}, ${c}, ${i + 1}, ${s.name}, ${s.id}, ${at})`;
       }
   });
   revalidatePath("/", "layout");

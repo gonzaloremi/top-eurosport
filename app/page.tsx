@@ -42,7 +42,7 @@ export default async function Home() {
             </h1>
             {locked ? (
               <p className="muted" style={{ marginTop: 14, maxWidth: "42ch" }}>
-                Pronos fermés. Verdict fin décembre.
+                Pronos fermés. Eurosport dévoile son top 10 place par place : le classement se met à jour à chaque révélation.
               </p>
             ) : (
               <>

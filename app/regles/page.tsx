@@ -49,6 +49,11 @@ export default function Regles() {
         </li>
         <li>En cas d&apos;égalité, celui qui a le plus d&apos;athlètes à la bonne place passe devant.</li>
         <li>
+          Eurosport dévoile son top 10 place par place, de la 10e à la 1re. À chaque révélation, les pronos de tout le
+          monde à cette place sont dévoilés et le classement se met à jour. Un athlète choisi à une place déjà dévoilée
+          mais pas encore apparu reste « en attente » : il peut encore rapporter 1 point s&apos;il sort plus haut.
+        </li>
+        <li>
           Tes pronos comptent pour toutes tes ligues. Pour rejoindre une ligue, il suffit de
           son code à 4 lettres.
         </li>

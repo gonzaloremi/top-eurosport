@@ -1,12 +1,12 @@
 import "server-only";
 import { sql, ensureSchema } from "./db";
 import { CATEGORIES, PRONO_SLOTS, TOP, type Category } from "./season";
-import { scoreCategory, type Standing } from "./scoring";
+import { scoreProgressive, type Standing } from "./scoring";
 import { allAthletes, makeResolver, toLite, type Athlete } from "./athletes";
 import { normalize } from "./search";
 import { HISTORY } from "./history";
 
-export type Slot = { id: number | null; name: string };
+export type Slot = { id: number | null; name: string; at?: Date };
 export type Slots = Record<Category, Slot[]>;
 
 export function emptySlots(n = TOP): Slots {
@@ -16,9 +16,10 @@ export function emptySlots(n = TOP): Slots {
 
 export async function getResults(season: number): Promise<Slots> {
   await ensureSchema();
-  const rows = await sql`SELECT category, position, athlete, athlete_id FROM results WHERE season = ${season}`;
+  const rows = await sql`SELECT category, position, athlete, athlete_id, revealed_at FROM results WHERE season = ${season}`;
   const r = emptySlots();
-  for (const row of rows) r[row.category as Category][row.position - 1] = { id: row.athlete_id, name: row.athlete };
+  for (const row of rows)
+    r[row.category as Category][row.position - 1] = { id: row.athlete_id, name: row.athlete, at: row.revealed_at };
   return r;
 }
 
@@ -74,7 +75,36 @@ function keyer(athletes: Athlete[]) {
   };
 }
 
-export async function computeStandings(members: { id: number; display_name: string }[], season: number) {
+/** Jour (heure de Paris) d'une révélation : les places dévoilées le même jour forment une « révélation ». */
+const parisDay = (d: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris" }).format(d);
+
+/** Où en est la révélation des tops officiels. */
+export function revealState(results: Slots) {
+  const per = (c: Category) => {
+    const shown = results[c].map((s, i) => (s.name ? i + 1 : 0)).filter(Boolean);
+    return { count: shown.length, deepest: shown.length ? Math.min(...shown) : null, complete: shown.length === TOP };
+  };
+  const days = [...new Set(CATEGORIES.flatMap((c) => results[c].filter((s) => s.name && s.at).map((s) => parisDay(s.at!))))].sort();
+  const last = days.at(-1) ?? null;
+  return {
+    monde: per("monde"),
+    france: per("france"),
+    started: CATEGORIES.some((c) => results[c].some((s) => s.name)),
+    complete: CATEGORIES.every((c) => results[c].every((s) => s.name)),
+    /** places dévoilées lors de la dernière révélation */
+    latest: CATEGORIES.flatMap((c) =>
+      results[c].flatMap((s, i) => (s.name && s.at && parisDay(s.at) === last ? [{ category: c, position: i + 1, name: s.name }] : []))
+    ),
+    lastDay: last,
+    hasPrevious: days.length > 1,
+  };
+}
+
+/**
+ * Classement progressif : seules les places déjà dévoilées par Eurosport comptent.
+ * Les pronos des autres joueurs aux places pas encore dévoilées sont masqués (viewerId voit les siens).
+ */
+export async function computeStandings(members: { id: number; display_name: string }[], season: number, viewerId?: number) {
   const [results, preds, athletes] = await Promise.all([
     getResults(season),
     getPredictions(
@@ -84,21 +114,29 @@ export async function computeStandings(members: { id: number; display_name: stri
     allAthletes(),
   ]);
   const key = keyer(athletes);
+  const reveal = revealState(results);
   const officialKeys = { monde: results.monde.map(key), france: results.france.map(key) };
-  const details = new Map<number, Record<Category, ReturnType<typeof scoreCategory>>>();
+  // état avant la dernière révélation (places dévoilées un jour antérieur)
+  const prevKeys = {
+    monde: results.monde.map((s) => (s.at && parisDay(s.at) !== reveal.lastDay ? key(s) : "")),
+    france: results.france.map((s) => (s.at && parisDay(s.at) !== reveal.lastDay ? key(s) : "")),
+  };
+  const details = new Map<number, Record<Category, ReturnType<typeof scoreProgressive>>>();
   const standings: Standing[] = members.map((m) => {
     // seules les 10 premières places comptent (la réserve reste privée)
     const all = preds.get(m.id) ?? emptySlots();
     const p = { monde: all.monde.slice(0, TOP), france: all.france.slice(0, TOP) };
     const score = (c: Category) => {
-      const keys = p[c].map(key);
-      const res = scoreCategory(keys, officialKeys[c], new Map(), (k) => k);
-      res.details.forEach((d, i) => (d.athlete = p[c][i].name));
+      const res = scoreProgressive(p[c].map(key), officialKeys[c]);
+      res.details.forEach((d, i) => (d.athlete = d.hidden && m.id !== viewerId ? "" : p[c][i].name));
       return res;
     };
+    const prev = (c: Category) => scoreProgressive(p[c].map(key), prevKeys[c]);
     const monde = score("monde");
     const france = score("france");
     details.set(m.id, { monde, france });
+    const pm = reveal.hasPrevious ? prev("monde") : null;
+    const pf = reveal.hasPrevious ? prev("france") : null;
     return {
       userId: m.id,
       name: m.display_name,
@@ -107,9 +145,12 @@ export async function computeStandings(members: { id: number; display_name: stri
       france: france.total,
       total: monde.total + france.total,
       exact: monde.exact + france.exact,
+      ...(pm && pf
+        ? { prev: { monde: pm.total, france: pf.total, total: pm.total + pf.total, exact: pm.exact + pf.exact } }
+        : {}),
     };
   });
-  return { standings, details, results, preds };
+  return { standings, details, results, preds, reveal };
 }
 
 /** Catalogue pour le sélecteur : les ajouts en attente ne sont visibles que par leur auteur (et l'admin). */

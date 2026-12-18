@@ -13,6 +13,7 @@ import { Jersey } from "../../components/jersey";
 import { JerseyCard, YellowJersey } from "../../components/standings";
 import { InfoTip } from "../../components/info-tip";
 import { JerseysHelp } from "../../components/jersey-help";
+import { HiddenRange, RevealBoard, withHiddenRanges } from "../../components/reveal-board";
 import { LEAGUE_HISTORY } from "@/lib/league-history";
 
 
@@ -45,7 +46,7 @@ export default async function LeaguePage({
   const season = saison && seasons.includes(Number(saison)) ? Number(saison) : now;
   const locked = isLocked(season);
 
-  const { standings, details, results, preds } = await computeStandings(members, season);
+  const { standings, details, results, preds, reveal } = await computeStandings(members, season, user.id);
   // nombre d'athlètes choisis dans les deux tops (hors brouillon)
   const filled = (id: number) => {
     const p = preds.get(id);
@@ -123,10 +124,13 @@ export default async function LeaguePage({
         </section>
       ) : (
         <>
-          {!published && (
+          {!published ? (
             <p className="alert ok" style={{ marginBottom: 22 }}>
-              🔒 Pronos fermés · verdict Eurosport fin décembre.
+              🔒 Pronos fermés · Eurosport dévoile son top 10 place par place : le classement et les pronos de chacun se
+              dévoileront au même rythme.
             </p>
+          ) : (
+            <RevealBoard results={results} reveal={reveal} season={season} />
           )}
 
           <YellowJersey standings={standings} meId={user.id} published={published} />
@@ -136,41 +140,25 @@ export default async function LeaguePage({
             <JerseyCard k="france" title="Maillot Bleu" sub="Top 10 France" theme="theme-blue" variant="blue" standings={standings} meId={user.id} published={published} />
           </div>
 
-          {published && (
-            <section className="card">
-              <div className="kicker">Verdict Eurosport</div>
-              <h2 style={{ marginBottom: 6 }}>Tops 10 officiels {season}</h2>
-              <div className="picks official">
-                {(["monde", "france"] as const).map((c) => (
-                  <div key={c}>
-                    <div className="row" style={{ gap: 8 }}>
-                      <Jersey variant={c === "monde" ? "rainbow" : "blue"} size={28} />
-                      <strong>{c === "monde" ? "Monde" : "France"}</strong>
-                    </div>
-                    <ol>
-                      {results[c].map((a, i) => (
-                        <li key={i}><span className="grow">{a.name || "—"}</span></li>
-                      ))}
-                    </ol>
-                  </div>
-                ))}
-              </div>
-            </section>
-          )}
-
           <section className="card">
             <div className="kicker">Qui a dit quoi</div>
             <h2>Les pronos de chacun</h2>
             <p className="muted small" style={{ marginTop: 6 }}>
               <span className="pts pts-3">3</span> bonne place · <span className="pts pts-1">1</span> dans le top 10 mais mal placé
+              {!reveal.complete && <> · <span className="pts pts-wait">?</span> peut encore apparaître plus haut</>}
             </p>
+            {!reveal.complete && (
+              <p className="muted small" style={{ marginTop: 4 }}>
+                🔒 Les pronos se dévoilent place par place, en même temps que le verdict Eurosport.
+              </p>
+            )}
             {standings.map((s) => {
               const d = details.get(s.userId)!;
               return (
                 <details key={s.userId} className="player" open={s.userId === user.id}>
                   <summary>
                     {s.name}
-                    {published && s.submitted && <span className="chip ok">{s.total} pts</span>}
+                    {published && s.submitted && <span className="chip ok">{s.total} pt{s.total > 1 ? "s" : ""}</span>}
                     {!s.submitted && <span className="chip wait">pas de prono</span>}
                   </summary>
                   {s.submitted && (
@@ -180,16 +168,26 @@ export default async function LeaguePage({
                           <div className="row" style={{ gap: 8 }}>
                             <Jersey variant={c === "monde" ? "rainbow" : "blue"} size={26} />
                             <strong>{c === "monde" ? "Monde" : "France"}</strong>
-                            {published && <span className="muted small">· {d[c].total} pts</span>}
+                            {published && <span className="muted small">· {d[c].total} pt{d[c].total > 1 ? "s" : ""}</span>}
                           </div>
-                          <ol>
-                            {d[c].details.map((p) => (
-                              <li key={p.position}>
-                                <span className="grow">{p.athlete || <span className="muted">—</span>}</span>
-                                {published && p.athlete && <span className={`pts pts-${p.points}`}>{p.points}</span>}
-                              </li>
-                            ))}
-                          </ol>
+                          {d[c].revealed === 0 && s.userId !== user.id ? (
+                            <p className="muted small reveal-wait">🔒 Dévoilé avec le top 10 {c === "monde" ? "Monde" : "France"}</p>
+                          ) : (
+                            <ol>
+                              {withHiddenRanges(d[c].details, (p) => p.hidden && s.userId !== user.id).map((g) =>
+                                g.kind === "range" ? (
+                                  <HiddenRange key={`r${g.from}`} from={g.from} to={g.to} label="🔒 dévoilé avec le top officiel" />
+                                ) : (
+                                  <li key={g.item.position} className={g.item.hidden ? "locked-pick" : ""}>
+                                    <span className="grow">{g.item.athlete || <span className="muted">—</span>}</span>
+                                    {!g.item.hidden && g.item.athlete &&
+                                      (g.item.pending ? <span className="pts pts-wait" title="Peut encore apparaître plus haut">?</span>
+                                        : <span className={`pts pts-${g.item.points}`}>{g.item.points}</span>)}
+                                  </li>
+                                )
+                              )}
+                            </ol>
+                          )}
                         </div>
                       ))}
                     </div>

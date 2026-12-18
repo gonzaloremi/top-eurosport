@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 
-type Row = { rank: number; id: number; name: string; pts: number };
+/** move : places gagnées (+) ou perdues (−) depuis la dernière révélation ; gain : points gagnés. */
+type Row = { rank: number; id: number; name: string; pts: number; move?: number; gain?: number };
 const LIMIT = 10;
 
 /** Classement direct : 10 premiers, « Voir tout » au-delà (ma ligne reste toujours visible). */
@@ -17,6 +18,13 @@ export function ExpandableStandings({ rows, meId, published }: { rows: Row[]; me
         {published && r.rank === 1 && <span aria-hidden>👑 </span>}
         {r.name}
       </span>
+      {published && r.move !== undefined && (
+        <span className={`move ${r.move > 0 ? "up" : r.move < 0 ? "down" : "same"}`}
+          title={r.move ? `${Math.abs(r.move)} place${Math.abs(r.move) > 1 ? "s" : ""} ${r.move > 0 ? "gagnée" : "perdue"}${Math.abs(r.move) > 1 ? "s" : ""} depuis la dernière révélation` : "même place"}>
+          {r.move > 0 ? `▲${r.move}` : r.move < 0 ? `▼${-r.move}` : "="}
+        </span>
+      )}
+      {published && !!r.gain && <span className="gain">+{r.gain}</span>}
       {published && (
         <span className="score">
           {r.pts}

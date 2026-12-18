@@ -185,9 +185,11 @@ async function createSchema(sql: Db) {
       at TIMESTAMPTZ NOT NULL DEFAULT now()
     )`;
   await sql`CREATE INDEX IF NOT EXISTS link_clicks_link ON link_clicks (link_id)`;
+  // Révélation progressive : date à laquelle chaque place officielle a été dévoilée
+  await sql.unsafe(`ALTER TABLE results ADD COLUMN IF NOT EXISTS revealed_at TIMESTAMPTZ NOT NULL DEFAULT now()`);
 }
 
-const BOOT_REV = "14"; // à incrémenter quand le schéma ou la logique d'initialisation change
+const BOOT_REV = "15"; // à incrémenter quand le schéma ou la logique d'initialisation change
 
 /**
  * Initialise la base au premier accès de chaque instance serveur (idempotent).

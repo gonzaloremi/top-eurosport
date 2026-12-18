@@ -1048,3 +1048,19 @@ body:has(.login-hero) .wordmark .mark.badge { font-size: 1.7rem; }
 .camp-edit { margin-top: 6px; }
 .camp-edit summary { cursor: pointer; }
 .camp-edit .add-league { margin-top: 6px; }
+
+/* ============ Révélation progressive ============ */
+.standings .move { font-size: 0.72rem; font-weight: 900; min-width: 2.2em; text-align: center; padding: 2px 5px; border-radius: 99px; font-variant-numeric: tabular-nums; }
+.standings .move.up { background: #1f9d55; color: #fff; }
+.standings .move.down { background: #e63946; color: #fff; }
+.standings .move.same { opacity: 0.45; }
+.standings .gain { font-size: 0.75rem; font-weight: 900; opacity: 0.75; }
+.reveal-board .picks.official li.secret { opacity: 0.45; font-style: italic; }
+.reveal-board .picks.official li.new { font-weight: 800; }
+.chip.new { background: #ffcd2e; color: #141414; font-size: 0.68rem; padding: 2px 8px; }
+.picks li.locked-pick { opacity: 0.5; }
+.picks li.locked-pick .grow { font-style: italic; }
+.pts.pts-wait { background: transparent; color: var(--muted); border: 1.5px dashed var(--line); }
+.picks .reveal-wait { margin: 8px 0 0; }
+.picks li.range::before { content: attr(data-range); width: auto; min-width: 22px; white-space: nowrap; }
+.picks li.range { opacity: 0.5; font-style: italic; }

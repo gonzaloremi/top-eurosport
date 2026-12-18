@@ -53,7 +53,7 @@ export default async function Palmares({ searchParams }: { searchParams: Promise
                           const cc = (a.id && countries.get(a.id)) || EXTRA_FLAGS[a.name] || (c === "france" ? "FR" : "");
                           return cc ? `${flag(cc)} ` : "";
                         })()}
-                        {a.name || "—"}
+                        {a.name || <span className="muted">🔒 à dévoiler</span>}
                       </span>
                     </li>
                   ))}

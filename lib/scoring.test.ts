@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { scoreCategory, normalize, rankBy } from "./scoring.ts";
+import { scoreCategory, scoreProgressive, normalize, rankBy } from "./scoring.ts";
 
 // Données réelles de l'édition 2025 (Google Sheet familial)
 const monde = ["Pogacar", "Duplantis", "Alcaraz", "Marquez", "Sinner", "Mc Intosh", "Jefferson-Wooden", "Dembélé", "Ferrand-Prevost", "Mc Laughlin"];
@@ -45,4 +45,26 @@ test("pas de résultats officiels => 0", () => {
 test("ex aequo", () => {
   const r = rankBy([{ s: 10, e: 1 }, { s: 12, e: 0 }, { s: 10, e: 1 }], (x) => x.s, (x) => x.e);
   assert.deepEqual(r.map((x) => x.rank), [1, 2, 2]);
+});
+
+test("révélation progressive : places cachées, score croissant, score final identique", () => {
+  const off = "abcdefghij".split("");
+  const pick = ["a", "c", "b", "z", "e", "j", "y", "h", "d", "x"]; // a,e,h exacts ; c,b,j,d mal placés
+  const full = scoreCategory(pick, off, new Map(), (k) => k).total;
+  let last = -1;
+  for (let depth = 10; depth >= 1; depth--) {
+    const partial = off.map((k, i) => (i + 1 >= depth ? k : ""));
+    const r = scoreProgressive(pick, partial);
+    assert.ok(r.total >= last, "le score ne baisse jamais");
+    last = r.total;
+    r.details.forEach((d, i) => assert.equal(d.hidden, i + 1 < depth));
+    if (depth > 1) assert.ok(r.details.every((d) => !d.pending || d.points === 0));
+  }
+  assert.equal(last, full);
+  // dévoilé jusqu'à la 8e : seules les places 8-10 comptent ; « d » (prono 9e) est 4e officiel → en attente
+  const r8 = scoreProgressive(pick, off.map((k, i) => (i >= 7 ? k : "")));
+  assert.equal(r8.total, 3); // h exact à la 8e
+  assert.equal(r8.details[8].pending, true);
+  assert.equal(r8.details[9].pending, true);
+  assert.equal(r8.details[0].points, 0);
 });

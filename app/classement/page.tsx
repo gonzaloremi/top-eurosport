@@ -6,6 +6,7 @@ import { currentSeason, isLocked, timeLeft } from "@/lib/season";
 import { JerseyCard, YellowJersey } from "../components/standings";
 import { InfoTip } from "../components/info-tip";
 import { JerseysHelp } from "../components/jersey-help";
+import { RevealBoard } from "../components/reveal-board";
 
 /** Classement général : tous les joueurs, toutes ligues confondues. */
 export default async function ClassementGeneral({ searchParams }: { searchParams: Promise<{ saison?: string; ligue?: string }> }) {
@@ -26,7 +27,7 @@ export default async function ClassementGeneral({ searchParams }: { searchParams
     : await sql<{ id: number; display_name: string }[]>`SELECT id, display_name FROM users ORDER BY created_at`;
   const q = (extra: Record<string, string>) =>
     `/classement?${new URLSearchParams({ ...(league ? { ligue: league.code } : {}), ...(season !== now ? { saison: String(season) } : {}), ...extra })}`;
-  const { standings, results, preds } = await computeStandings(players, season);
+  const { standings, results, preds, reveal } = await computeStandings(players, season, user.id);
   const submitted = standings.filter((s) => s.submitted);
   const complete = players.filter((u) => {
     const p = preds.get(u.id);
@@ -87,10 +88,13 @@ export default async function ClassementGeneral({ searchParams }: { searchParams
         </section>
       ) : (
         <>
-          {!published && (
+          {!published ? (
             <p className="alert ok" style={{ marginBottom: 22 }}>
-              🔒 Pronos fermés · {submitted.length} joueurs en lice, verdict Eurosport fin décembre.
+              🔒 Pronos fermés · {submitted.length} joueurs en lice. Eurosport dévoile son top 10 place par place : le
+              classement se met à jour à chaque révélation.
             </p>
+          ) : (
+            <RevealBoard results={results} reveal={reveal} season={season} />
           )}
           <YellowJersey standings={standings} meId={user.id} published={published} />
           <div className="grid2">
