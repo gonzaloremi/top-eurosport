@@ -8,7 +8,7 @@ import { JerseyTabs, type JerseyKey } from "../components/jersey-tabs";
 import { ScopeSelect } from "../components/scope-select";
 import { InfoTip } from "../components/info-tip";
 import { JerseyHelp, JerseysHelp } from "../components/jersey-help";
-import { RevealBoard } from "../components/reveal-board";
+import { RevealLink } from "../components/reveal-board";
 
 /** Classement général : tous les joueurs, toutes ligues confondues. */
 export default async function ClassementGeneral({ searchParams }: { searchParams: Promise<{ saison?: string; ligue?: string; maillot?: string }> }) {
@@ -40,7 +40,7 @@ export default async function ClassementGeneral({ searchParams }: { searchParams
   const initial: JerseyKey = maillot === "arc" || maillot === "bleu" ? maillot : "jaune";
   const seasonQ: Record<string, string> = season !== now ? { saison: String(season) } : {};
   const scopes = [
-    { value: "", label: `🌍 Tous les joueurs`, href: `/classement?${new URLSearchParams(seasonQ)}` },
+    { value: "", label: `🌍 Général`, href: `/classement?${new URLSearchParams(seasonQ)}` },
     ...myLeagues.map((l) => ({ value: l.code, label: `🏆 ${l.name}`, href: `/classement?${new URLSearchParams({ ligue: l.code, ...seasonQ })}` })),
   ];
   const tip = (k: "total" | "monde" | "france", title: string) => (
@@ -98,14 +98,14 @@ export default async function ClassementGeneral({ searchParams }: { searchParams
           <JerseyTabs
             key={league?.code ?? "all"}
             initial={initial}
-            season={season}
+            linkQuery={(() => { const p = new URLSearchParams({ ...(league ? { ligue: league.code } : {}), ...seasonQ }).toString(); return p ? `?${p}` : ""; })()}
             meId={user.id}
             published={published}
             rows={{ jaune: standingRows(standings, "total"), arc: standingRows(standings, "monde"), bleu: standingRows(standings, "france") }}
             help={{ jaune: tip("total", "Maillot jaune"), arc: tip("monde", "Maillot arc-en-ciel"), bleu: tip("france", "Maillot bleu") }}
             empty={<p className="muted" style={{ marginTop: 12 }}>Personne n&apos;a envoyé ses pronos.</p>}
           />
-          {published && <RevealBoard results={results} reveal={reveal} season={season} />}
+          <RevealLink reveal={reveal} season={season} />
         </>
       )}
     </>

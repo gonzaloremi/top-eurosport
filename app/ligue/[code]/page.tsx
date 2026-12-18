@@ -13,7 +13,7 @@ import { Jersey } from "../../components/jersey";
 import { JerseyCard, YellowJersey } from "../../components/standings";
 import { InfoTip } from "../../components/info-tip";
 import { JerseysHelp } from "../../components/jersey-help";
-import { HiddenRange, RevealBoard, withHiddenRanges } from "../../components/reveal-board";
+import { HiddenRange, RevealLink, withHiddenRanges } from "../../components/reveal-board";
 import { LEAGUE_HISTORY } from "@/lib/league-history";
 
 
@@ -130,14 +130,14 @@ export default async function LeaguePage({
               dévoileront au même rythme.
             </p>
           ) : (
-            <RevealBoard results={results} reveal={reveal} season={season} />
+            <RevealLink reveal={reveal} season={season} />
           )}
 
-          <YellowJersey standings={standings} meId={user.id} published={published} />
+          <YellowJersey standings={standings} meId={user.id} published={published} linkQuery={`?ligue=${league.code}${season !== now ? `&saison=${season}` : ""}`} />
 
           <div className="grid2">
-            <JerseyCard k="monde" title="Maillot Arc-en-ciel" sub="Top 10 Monde" theme="theme-rainbow" variant="rainbow" standings={standings} meId={user.id} published={published} />
-            <JerseyCard k="france" title="Maillot Bleu" sub="Top 10 France" theme="theme-blue" variant="blue" standings={standings} meId={user.id} published={published} />
+            <JerseyCard k="monde" title="Maillot Arc-en-ciel" sub="Top 10 Monde" theme="theme-rainbow" variant="rainbow" standings={standings} meId={user.id} published={published} linkQuery={`?ligue=${league.code}${season !== now ? `&saison=${season}` : ""}`} />
+            <JerseyCard k="france" title="Maillot Bleu" sub="Top 10 France" theme="theme-blue" variant="blue" standings={standings} meId={user.id} published={published} linkQuery={`?ligue=${league.code}${season !== now ? `&saison=${season}` : ""}`} />
           </div>
 
           <section className="card">

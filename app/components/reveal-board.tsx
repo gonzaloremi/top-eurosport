@@ -1,56 +1,8 @@
-import type { Slots } from "@/lib/data";
 import type { revealState } from "@/lib/data";
-import { Jersey } from "./jersey";
+import Link from "next/link";
 
 type Reveal = ReturnType<typeof revealState>;
-const CAT = { monde: "Monde", france: "France" } as const;
 const place = (n: number) => (n === 1 ? "1re" : `${n}e`);
-
-/** Tops officiels en cours de révélation : places dévoilées, places encore secrètes, dernière révélation. */
-export function RevealBoard({ results, reveal, season }: { results: Slots; reveal: Reveal; season: number }) {
-  const { monde, france } = reveal;
-  const title = reveal.complete
-    ? `Tops 10 officiels ${season}`
-    : monde.deepest === france.deepest && monde.deepest
-      ? `Dévoilé jusqu'à la ${place(monde.deepest)} place`
-      : `Monde : ${monde.deepest ? `jusqu'à la ${place(monde.deepest)}` : "rien encore"} · France : ${france.deepest ? `jusqu'à la ${place(france.deepest)}` : "rien encore"}`;
-  const isNew = (c: "monde" | "france", pos: number) =>
-    !reveal.complete && reveal.latest.some((l) => l.category === c && l.position === pos);
-  return (
-    <section className="card reveal-board">
-      <div className="kicker">{reveal.complete ? "Verdict Eurosport" : "🎬 Révélation en cours"}</div>
-      <h2 style={{ marginBottom: 4 }}>{title}</h2>
-      {!reveal.complete && (
-        <p className="muted small">
-          Chaque place dévoilée par Eurosport débloque les pronos de tout le monde à cette place et met le classement à jour.
-        </p>
-      )}
-      <div className="picks official">
-        {(["monde", "france"] as const).map((c) => (
-          <div key={c}>
-            <div className="row" style={{ gap: 8 }}>
-              <Jersey variant={c === "monde" ? "rainbow" : "blue"} size={28} />
-              <strong>{CAT[c]}</strong>
-              {!reveal.complete && <span className="muted small">· {reveal[c].count}/10</span>}
-            </div>
-            <ol>
-              {withHiddenRanges(results[c], (a) => !a.name).map((g) =>
-                g.kind === "range" ? (
-                  <HiddenRange key={`r${g.from}`} from={g.from} to={g.to} label="🔒 à dévoiler" />
-                ) : (
-                  <li key={g.index} className={isNew(c, g.index + 1) ? "new" : ""}>
-                    <span className="grow">{g.item.name}</span>
-                    {isNew(c, g.index + 1) && <span className="chip new">nouveau</span>}
-                  </li>
-                )
-              )}
-            </ol>
-          </div>
-        ))}
-      </div>
-    </section>
-  );
-}
 
 /** Regroupe les places consécutives encore cachées en une seule ligne « 1 – 7 🔒 ». */
 export function withHiddenRanges<T>(items: T[], hidden: (t: T) => boolean) {
@@ -69,5 +21,25 @@ export function HiddenRange({ from, to, label }: { from: number; to: number; lab
     <li className="range secret" data-range={from === to ? `${from}` : `${from}–${to}`} style={{ counterIncrement: `p ${to - from + 1}` }}>
       <span className="grow">{label}</span>
     </li>
+  );
+}
+
+/** Raccourci vers la page Top Eurosport, avec l'état de la révélation. */
+export function RevealLink({ reveal, season }: { reveal: Reveal; season: number }) {
+  const { monde, france } = reveal;
+  const status = !reveal.started
+    ? "Dévoilé place par place, de la 10e à la 1re"
+    : reveal.complete
+      ? "Les deux tops sont entièrement dévoilés"
+      : `Dévoilé jusqu'à la ${place(Math.min(monde.deepest ?? 11, france.deepest ?? 11))} place`;
+  return (
+    <Link href={`/palmares?saison=${season}`} className="reveal-link">
+      <span className="rl-icon" aria-hidden>{reveal.complete ? "🏆" : "🎬"}</span>
+      <span className="grow">
+        <strong>Top 10 Eurosport {season}</strong>
+        <small>{status}</small>
+      </span>
+      <span className="chev" aria-hidden>›</span>
+    </Link>
   );
 }

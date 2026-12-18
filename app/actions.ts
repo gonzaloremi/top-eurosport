@@ -568,20 +568,3 @@ export async function adminAddMember(_: FormState, fd: FormData): Promise<FormSt
   return { ok: `Ajouté à « ${league.name} ».` };
 }
 
-// ---------- Classement : pronos d'un joueur (au toucher) ----------
-
-export type PickLine = { position: number; athlete: string; points: number; hidden: boolean; pending: boolean };
-
-/** Pronos d'un joueur après la clôture, places pas encore dévoilées masquées (sauf pour soi). */
-export async function playerPicks(userId: number, season: number): Promise<Record<Category, PickLine[]> | null> {
-  const me = await requireUser();
-  if (!Number.isInteger(userId) || !Number.isInteger(season) || !isLocked(season)) return null;
-  const [player] = await sql<{ id: number; display_name: string }[]>`SELECT id, display_name FROM users WHERE id = ${userId}`;
-  if (!player) return null;
-  const { computeStandings } = await import("@/lib/data");
-  const { details } = await computeStandings([player], season, me.id);
-  const d = details.get(player.id)!;
-  const clean = (c: Category) =>
-    d[c].details.map((p) => ({ position: p.position, athlete: p.athlete, points: p.points, hidden: p.hidden, pending: p.pending }));
-  return { monde: clean("monde"), france: clean("france") };
-}

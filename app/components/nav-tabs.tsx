@@ -9,7 +9,7 @@ export function NavTabs() {
     { href: "/ligues", label: "Mes ligues", short: "Ligues", match: (p: string) => p.startsWith("/ligue") },
     { href: "/pronos", label: "Mes pronos", short: "Pronos", match: (p: string) => p.startsWith("/pronos") },
     { href: "/classement", label: "Classement", short: "Scores", match: (p: string) => p.startsWith("/classement") },
-    { href: "/palmares", label: "Palmarès", short: "Palmarès", match: (p: string) => p.startsWith("/palmares") },
+    { href: "/palmares", label: "Top Eurosport", short: "Top ES", match: (p: string) => p.startsWith("/palmares") },
   ];
   return (
     <nav className="tabs-nav" aria-label="Navigation">

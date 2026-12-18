@@ -10,7 +10,7 @@ function ranked(standings: Standing[], k: Key) {
   return rankBy(standings.filter((s) => s.submitted), (s) => s[k], (s) => s.exact);
 }
 
-export function YellowJersey({ standings, meId, published }: { standings: Standing[]; meId: number; published: boolean }) {
+export function YellowJersey({ standings, meId, published, linkQuery }: { standings: Standing[]; meId: number; published: boolean; linkQuery?: string }) {
   const rows = ranked(standings, "total");
   return (
     <section className="game theme-yellow">
@@ -24,7 +24,7 @@ export function YellowJersey({ standings, meId, published }: { standings: Standi
           </div>
           <span className="float"><Jersey variant="yellow" size={76} tilt={8} number={1} /></span>
         </div>
-        <StandingsList rows={rows} k="total" meId={meId} published={published} />
+        <StandingsList rows={rows} k="total" meId={meId} published={published} linkQuery={linkQuery} />
       </div>
     </section>
   );
@@ -32,7 +32,7 @@ export function YellowJersey({ standings, meId, published }: { standings: Standi
 
 export function JerseyCard(props: {
   k: Key; title: string; sub: string; theme: string; variant: "rainbow" | "blue";
-  standings: Standing[]; meId: number; published: boolean;
+  standings: Standing[]; meId: number; published: boolean; linkQuery?: string;
 }) {
   const rows = ranked(props.standings, props.k);
   return (
@@ -49,7 +49,7 @@ export function JerseyCard(props: {
           </div>
           <Jersey variant={props.variant} size={58} tilt={-8} />
         </div>
-        <StandingsList rows={rows} k={props.k} meId={props.meId} published={props.published} />
+        <StandingsList rows={rows} k={props.k} meId={props.meId} published={props.published} linkQuery={props.linkQuery} />
       </div>
     </section>
   );
@@ -75,8 +75,9 @@ export function standingRows(standings: Standing[], k: Key) {
 }
 
 function StandingsList({
-  rows, k, meId, published,
-}: { rows: { rank: number; row: Standing }[]; k: Key; meId: number; published: boolean }) {
+  rows, k, meId, published, linkQuery,
+}: { rows: { rank: number; row: Standing }[]; k: Key; meId: number; published: boolean; linkQuery?: string }) {
   if (rows.length === 0 && !published) return <p className="muted" style={{ marginTop: 12 }}>Personne n&apos;a envoyé ses pronos.</p>;
-  return <ExpandableStandings meId={meId} published={published} rows={standingRows(rows.map((r) => r.row), k)} />;
+  return <ExpandableStandings meId={meId} published={published} rows={standingRows(rows.map((r) => r.row), k)}
+    linkQuery={linkQuery === undefined ? undefined : linkQuery + (k === "total" ? "" : `&maillot=${k === "monde" ? "arc" : "bleu"}`)} />;
 }
