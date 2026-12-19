@@ -9,17 +9,6 @@ type Mode = "android" | "android-manual" | "ios" | "inapp-ios" | "inapp-android"
 type W = Window & { __bip?: BIPEvent | null };
 
 const KEY = "top10-install-dismissed";
-/** Une seule proposition automatique par visite (session du navigateur). */
-const SESSION_KEY = "top10-install-shown";
-
-function dismissedRecently(hours: number) {
-  try {
-    const t = Number(localStorage.getItem(KEY) || 0);
-    return Date.now() - t < 1000 * 60 * 60 * hours;
-  } catch {
-    return false;
-  }
-}
 
 // Navigateurs intégrés (Facebook, Messenger, Instagram, TikTok, Snapchat, LinkedIn…) :
 // pas d'« écran d'accueil » ni d'installation possible.
@@ -129,15 +118,20 @@ export function InstallPrompt({ pseudo, picked = false, installed = false }: { p
       };
     }
 
-    // Proposée à chaque visite d'un joueur connecté qui n'a pas encore installé l'app
-    // (y compris quand il revient / se reconnecte), une fois par visite, sans attendre Chrome.
-    // Un nouveau joueur sans prono la voit seulement après son 1er prono, pour ne pas le couper.
+    // Proposée automatiquement à deux moments seulement, pour un joueur sur mobile sans l'app :
+    // juste après une reconnexion (pseudo + mot de passe), et une fois après le 1er prono d'un nouveau joueur.
     if (!isMobile || !pseudo || installed || path.startsWith("/connexion")) return cleanup;
-    if (!picked && path.startsWith("/pronos")) return cleanup;
+    let justLogged = false;
     try {
-      if (sessionStorage.getItem(SESSION_KEY)) return cleanup;
+      justLogged = document.cookie.split("; ").includes("top10-just-logged=1");
+      if (justLogged) document.cookie = "top10-just-logged=; path=/; max-age=0";
     } catch {}
-    if (dismissedRecently(12)) return cleanup;
+    const firstKey = `top10-install-first-${pseudo}`;
+    let firstDone = true;
+    try {
+      firstDone = !!localStorage.getItem(firstKey);
+    } catch {}
+    if (!justLogged && !(picked && !firstDone)) return cleanup;
     // On laisse la coche de l'étape 1 s'animer, et on n'interrompt pas une saisie en cours :
     // le pop-up arrive quand plus aucun champ n'est actif.
     const start = Date.now();
@@ -154,7 +148,7 @@ export function InstallPrompt({ pseudo, picked = false, installed = false }: { p
       if (idleSince && Date.now() - idleSince >= 1200 && Date.now() - start >= 1800) {
         clearInterval(iv);
         try {
-          sessionStorage.setItem(SESSION_KEY, "1");
+          localStorage.setItem(firstKey, "1");
         } catch {}
         setMode((m) => m ?? best());
       }
