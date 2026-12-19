@@ -92,7 +92,7 @@ export default async function Fiche({
     return (
       <Pane tone={c === "monde" ? "arc" : "bleu"} className="fiche-list">
         <div className="fl-head">
-          <h2>Top 10 {c === "monde" ? "Monde" : "France"}</h2>
+          <h2>{c === "monde" ? "Monde" : "France"}</h2>
           {published && <span className="fl-pts">{d[c].total}<small> pt{d[c].total > 1 ? "s" : ""}</small></span>}
         </div>
         {published && (

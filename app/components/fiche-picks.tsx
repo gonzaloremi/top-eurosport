@@ -8,12 +8,12 @@ export function FichePicks({ initial, monde, france }: { initial: "monde" | "fra
   return (
     <>
       <div className="jersey-tabs two cat-switch" role="tablist" aria-label="Top 10">
-        {([["monde", "🌍 Monde", "Top 10", "arc"], ["france", "🇫🇷 France", "Top 10", "bleu"]] as const).map(
+        {([["monde", "🌍 Monde", "", "arc"], ["france", "🇫🇷 France", "", "bleu"]] as const).map(
           ([k, label, sub, tone]) => (
             <button key={k} type="button" role="tab" aria-selected={cat === k}
               className={`jersey-tab tone-${tone} ${cat === k ? "on" : ""}`} onClick={() => setCat(k)}>
               <span className="jt-label">{label}</span>
-              <span className="jt-sub">{sub}</span>
+              {sub && <span className="jt-sub">{sub}</span>}
             </button>
           )
         )}

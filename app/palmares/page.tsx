@@ -44,7 +44,7 @@ export default async function TopEurosport({ searchParams }: { searchParams: Pro
     return (
       <Pane tone={c === "monde" ? "arc" : "bleu"} className="fiche-list">
         <div className="fl-head">
-          <h2>Top 10 {c === "monde" ? "Monde" : "France"}</h2>
+          <h2>{c === "monde" ? "Monde" : "France"}</h2>
           {inProgress && <span className="muted small">{reveal[c].count}/10 dévoilées</span>}
         </div>
         <ol className="fiche-picks" style={{ marginTop: 10 }}>
