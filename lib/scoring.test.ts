@@ -57,14 +57,27 @@ test("révélation progressive : places cachées, score croissant, score final i
     const r = scoreProgressive(pick, partial);
     assert.ok(r.total >= last, "le score ne baisse jamais");
     last = r.total;
-    r.details.forEach((d, i) => assert.equal(d.hidden, i + 1 < depth));
+    r.details.forEach((d, i) => assert.equal(d.hidden || d.early, i + 1 < depth));
+    // un athlète déjà dévoilé ailleurs rapporte son point tout de suite
+    r.details.forEach((d) => d.early && assert.equal(d.points, 1));
     if (depth > 1) assert.ok(r.details.every((d) => !d.pending || d.points === 0));
   }
   assert.equal(last, full);
   // dévoilé jusqu'à la 8e : seules les places 8-10 comptent ; « d » (prono 9e) est 4e officiel → en attente
   const r8 = scoreProgressive(pick, off.map((k, i) => (i >= 7 ? k : "")));
-  assert.equal(r8.total, 3); // h exact à la 8e
+  assert.equal(r8.total, 4); // h exact à la 8e + j (prono 6e) déjà dévoilé 10e → 1 pt tout de suite
+  assert.equal(r8.details[5].early, true);
   assert.equal(r8.details[8].pending, true);
   assert.equal(r8.details[9].pending, true);
   assert.equal(r8.details[0].points, 0);
+});
+
+test("révélation : 1 pt dès que l'athlète est dévoilé, même si ma place ne l'est pas encore", () => {
+  const off = ["", "", "", "", "", "", "", "", "", "x"]; // seule la 10e est dévoilée
+  const r = scoreProgressive(["", "", "", "", "x", "", "", "", "", "y"], off);
+  assert.equal(r.total, 1);
+  assert.equal(r.details[4].points, 1);
+  assert.equal(r.details[4].early, true);
+  assert.equal(r.details[4].hidden, false);
+  assert.equal(r.details[0].hidden, true);
 });
