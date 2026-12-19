@@ -87,20 +87,12 @@ export default async function Fiche({
         {hidden.map(row)}
       </HiddenBlock>
     );
-    const exact = lines.filter((l) => l.points === 3).length;
-    const inTop = lines.filter((l) => l.points === 1).length;
     return (
       <Pane tone={c === "monde" ? "arc" : "bleu"} className="fiche-list">
         <div className="fl-head">
           <h2>{c === "monde" ? "Monde" : "France"}</h2>
           {published && <span className="fl-pts">{d[c].total}<small> pt{d[c].total > 1 ? "s" : ""}</small></span>}
         </div>
-        {published && (
-          <p className="muted small" style={{ margin: "2px 0 10px" }}>
-            {exact} à la bonne place · {inTop} dans le top mais mal placé{inTop > 1 ? "s" : ""}
-            {!reveal[c].complete && <> · {reveal[c].count}/10 places dévoilées</>}
-          </p>
-        )}
         <ol className="fiche-picks">
           {hiddenFirst && hidden.length > 0 && block}
           {lines.filter((l) => !l.hidden).map(row)}

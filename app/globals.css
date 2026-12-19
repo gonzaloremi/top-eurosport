@@ -1236,3 +1236,8 @@ body:has(.login-hero) .wordmark .mark.badge { font-size: 1.7rem; }
 .cat-switch .jersey-tab { padding-top: 8px; padding-bottom: 8px; }
 .cat-switch .jt-sub { display: none; }
 .cat-switch .jt-label { font-size: 0.92rem; }
+.scope-select select { padding: 13px 46px 13px 16px; }
+.jersey-board .jb-title { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.jersey-board .jb-head { align-items: center; }
+.fiche-list .fl-head { margin-bottom: 10px; }
+.scope-select { margin-bottom: 14px; }

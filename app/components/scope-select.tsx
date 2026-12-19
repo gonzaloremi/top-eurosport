@@ -7,7 +7,6 @@ export function ScopeSelect({ options, value }: { options: { href: string; label
   const router = useRouter();
   return (
     <label className="scope-select">
-      <span className="ss-kicker">Classement de</span>
       <select
         value={value}
         onChange={(e) => {
@@ -17,7 +16,7 @@ export function ScopeSelect({ options, value }: { options: { href: string; label
           if (m) u.searchParams.set("maillot", m);
           router.push(u.pathname + u.search, { scroll: false });
         }}
-        aria-label="Classement de">
+        aria-label="Classement : général ou ligue">
         {options.map((o) => (
           <option key={o.value} value={o.value}>{o.label}</option>
         ))}

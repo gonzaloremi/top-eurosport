@@ -30,7 +30,6 @@ export default async function ClassementGeneral({ searchParams }: { searchParams
   const q = (extra: Record<string, string>) =>
     `/classement?${new URLSearchParams({ ...(league ? { ligue: league.code } : {}), ...(season !== now ? { saison: String(season) } : {}), ...extra })}`;
   const { standings, results, preds, reveal } = await computeStandings(players, season, user.id);
-  const submitted = standings.filter((s) => s.submitted);
   const complete = players.filter((u) => {
     const p = preds.get(u.id);
     return p && p.monde.slice(0, 10).filter((x) => x.name).length + p.france.slice(0, 10).filter((x) => x.name).length === 20;
@@ -71,10 +70,6 @@ export default async function ClassementGeneral({ searchParams }: { searchParams
       </div>
 
       <ScopeSelect options={scopes} value={league?.code ?? ""} />
-      <p className="muted small scope-count">
-        {players.length} joueur{players.length > 1 ? "s" : ""}
-        {locked && <> · {submitted.length} en lice</>}
-      </p>
 
       {!locked ? (
         <section className="card">

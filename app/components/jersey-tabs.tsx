@@ -47,8 +47,7 @@ export function JerseyTabs({
       <Pane tone={active} className="jersey-board" role="tabpanel">
         <div className="jb-head">
           <div>
-            <div className="kicker">{tab.sub} · max {tab.max} pts {help[active]}</div>
-            <h2>Maillot {tab.label}</h2>
+            <h2 className="jb-title">Maillot {tab.label} {help[active]}</h2>
           </div>
           {published && me && (
             <div className="jb-me">
