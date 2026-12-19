@@ -196,7 +196,7 @@ export function AthletePicker({
       )}
       {open && empty && suggested.length > 0 && (
         <div className={`dropdown ${up && !sheet ? "up" : ""}`} role="listbox">
-          <div className="dropdown-head">Suggestions · ou tape un nom</div>
+          <div className="dropdown-head">Tops Eurosport des années passées · ou tape un nom</div>
           {suggested.map((a, i) => (
             <button
               type="button"

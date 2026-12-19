@@ -41,7 +41,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const user = await getUser();
   // Le bandeau « ouvre dans Chrome/Safari » n'arrive qu'une fois la checklist d'accueil terminée.
   // L'installation est proposée une fois le premier prono saisi (étape 2 de la checklist).
-  const picked = user ? await getOnboarding(user.id, currentSeason()).then((o) => o.picks > 0).catch(() => false) : false;
+  const ob = user ? await getOnboarding(user.id, currentSeason()).catch(() => null) : null;
+  const picked = !!ob && ob.picks > 0;
+  const installed = !!ob?.installed;
   return (
     <html lang="fr">
       <head>
@@ -112,7 +114,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           </span>
           <span className="credits">Idée originale et règles du jeu : Thim Baroudel 🏆</span>
         </footer>
-        <InstallPrompt pseudo={user?.username} picked={picked} />
+        <InstallPrompt pseudo={user?.username} picked={picked} installed={installed} />
         {user && <ActivityPing userId={user.id} />}
         {user && !user.email && <EmailPrompt action={changeEmail} />}
       </body>
