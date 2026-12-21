@@ -1,12 +1,13 @@
 import "server-only";
 import { sql, ensureSchema } from "./db";
-import { CATEGORIES, PRONO_SLOTS, TOP, type Category } from "./season";
+import { CATEGORIES, PRONO_SLOTS, TIES, TOP, type Category } from "./season";
 import { scoreProgressive, type Standing } from "./scoring";
 import { allAthletes, makeResolver, toLite, type Athlete } from "./athletes";
 import { normalize } from "./search";
 import { HISTORY } from "./history";
 
-export type Slot = { id: number | null; name: string; at?: Date };
+/** `also` : athlète ex-aequo à la même place (résultats officiels uniquement). */
+export type Slot = { id: number | null; name: string; at?: Date; also?: Slot };
 export type Slots = Record<Category, Slot[]>;
 
 export function emptySlots(n = TOP): Slots {
@@ -20,6 +21,10 @@ export async function getResults(season: number): Promise<Slots> {
   const r = emptySlots();
   for (const row of rows)
     r[row.category as Category][row.position - 1] = { id: row.athlete_id, name: row.athlete, at: row.revealed_at };
+  for (const t of TIES[season] ?? []) {
+    const s = r[t.category][t.position - 1];
+    if (s?.name) s.also = { id: t.id, name: t.name, at: new Date(t.at) };
+  }
   return r;
 }
 
@@ -78,13 +83,22 @@ function keyer(athletes: Athlete[]) {
 /** Jour (heure de Paris) d'une révélation : les places dévoilées le même jour forment une « révélation ». */
 const parisDay = (d: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris" }).format(d);
 
+/** Chaque athlète dévoilé (ex-aequo compris), avec sa place et sa date. */
+function entries(results: Slots) {
+  return CATEGORIES.flatMap((c) =>
+    results[c].flatMap((s, i) =>
+      [s, s.also].flatMap((x, k) => (x?.name && x.at ? [{ category: c, position: i + 1, name: x.name, at: x.at, tie: k > 0 || !!s.also }] : []))
+    )
+  );
+}
+
 /** Où en est la révélation des tops officiels. */
 export function revealState(results: Slots) {
   const per = (c: Category) => {
     const shown = results[c].map((s, i) => (s.name ? i + 1 : 0)).filter(Boolean);
     return { count: shown.length, deepest: shown.length ? Math.min(...shown) : null, complete: shown.length === TOP };
   };
-  const days = [...new Set(CATEGORIES.flatMap((c) => results[c].filter((s) => s.name && s.at).map((s) => parisDay(s.at!))))].sort();
+  const days = [...new Set(entries(results).map((e) => parisDay(e.at)))].sort();
   const last = days.at(-1) ?? null;
   return {
     monde: per("monde"),
@@ -92,11 +106,9 @@ export function revealState(results: Slots) {
     started: CATEGORIES.some((c) => results[c].some((s) => s.name)),
     complete: CATEGORIES.every((c) => results[c].every((s) => s.name)),
     /** places dévoilées lors de la dernière révélation */
-    latest: CATEGORIES.flatMap((c) =>
-      results[c].flatMap((s, i) => (s.name && s.at && parisDay(s.at) === last ? [{ category: c, position: i + 1, name: s.name, at: s.at }] : []))
-    ),
+    latest: entries(results).filter((e) => parisDay(e.at) === last),
     /** la toute dernière place dévoilée */
-    last: CATEGORIES.flatMap((c) => results[c].flatMap((s, i) => (s.name && s.at ? [{ category: c, position: i + 1, name: s.name, at: s.at }] : [])))
+    last: entries(results)
       .sort((a, b) => +new Date(b.at) - +new Date(a.at) || a.position - b.position)[0] ?? null,
     lastDay: last,
     hasPrevious: days.length > 1,
@@ -118,12 +130,13 @@ export async function computeStandings(members: { id: number; display_name: stri
   ]);
   const key = keyer(athletes);
   const reveal = revealState(results);
-  const officialKeys = { monde: results.monde.map(key), france: results.france.map(key) };
+  // une place = un athlète, ou plusieurs ex-aequo
+  const official = (c: Category, keep: (s: Slot) => boolean = () => true) =>
+    results[c].map((s) => [s, s.also].filter((x): x is Slot => !!x && keep(x)).map(key).filter(Boolean));
+  const officialKeys = { monde: official("monde"), france: official("france") };
   // état avant la dernière révélation (places dévoilées un jour antérieur)
-  const prevKeys = {
-    monde: results.monde.map((s) => (s.at && parisDay(s.at) !== reveal.lastDay ? key(s) : "")),
-    france: results.france.map((s) => (s.at && parisDay(s.at) !== reveal.lastDay ? key(s) : "")),
-  };
+  const before = (s: Slot) => !!s.at && parisDay(s.at) !== reveal.lastDay;
+  const prevKeys = { monde: official("monde", before), france: official("france", before) };
   const details = new Map<number, Record<Category, ReturnType<typeof scoreProgressive>>>();
   const standings: Standing[] = members.map((m) => {
     // seules les 10 premières places comptent (la réserve reste privée)

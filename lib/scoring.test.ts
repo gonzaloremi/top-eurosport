@@ -81,3 +81,14 @@ test("révélation : 1 pt dès que l'athlète est dévoilé, même si ma place n
   assert.equal(r.details[4].hidden, false);
   assert.equal(r.details[0].hidden, true);
 });
+
+test("ex-aequo : deux athlètes à la même place, les deux valent la bonne place", () => {
+  const off = [["a"], ["b"], ["c"], ["d"], ["e"], ["f"], ["g"], ["h"], ["i"], ["j", "k"]];
+  assert.equal(scoreCategory(["", "", "", "", "", "", "", "", "", "k"], off, new Map(), (x) => x).total, 3);
+  assert.equal(scoreCategory(["", "", "", "", "", "", "", "", "", "j"], off, new Map(), (x) => x).total, 3);
+  assert.equal(scoreCategory(["k", "", "", "", "", "", "", "", "", "j"], off, new Map(), (x) => x).total, 4);
+  const partial = off.map((o, i) => (i === 9 ? o : []));
+  const r = scoreProgressive(["", "", "", "k", "", "", "", "", "", "j"], partial);
+  assert.equal(r.total, 4);
+  assert.equal(r.details[3].early, true);
+});

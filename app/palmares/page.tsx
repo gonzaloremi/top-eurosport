@@ -28,15 +28,21 @@ export default async function TopEurosport({ searchParams }: { searchParams: Pro
   );
   // combien de joueurs avaient chaque athlète dévoilé dans leur top 10 (et à la bonne place)
   const players = season && isLocked(season) ? (await sql`SELECT count(DISTINCT user_id)::int n FROM predictions WHERE season = ${season} AND position <= 10`)[0].n : 0;
-  const picked = season && isLocked(season)
-    ? await sql<{ category: Category; athlete_id: number; n: number; exact: number }[]>`
-        SELECT p.category, p.athlete_id, count(DISTINCT p.user_id)::int n,
-               count(DISTINCT p.user_id) FILTER (WHERE r.position = p.position)::int exact
-        FROM predictions p JOIN results r ON r.season = p.season AND r.category = p.category AND r.athlete_id = p.athlete_id
-        WHERE p.season = ${season} AND p.position <= 10
-        GROUP BY p.category, p.athlete_id`
+  const picks = season && isLocked(season) && results
+    ? await sql<{ user_id: number; category: Category; position: number; athlete_id: number | null }[]>`
+        SELECT user_id, category, position, athlete_id FROM predictions WHERE season = ${season} AND position <= 10 AND athlete_id IS NOT NULL`
     : [];
-  const pickStat = new Map(picked.map((p) => [`${p.category}-${p.athlete_id}`, p]));
+  // par athlète dévoilé (ex-aequo compris) : combien l'avaient, combien pile à sa place
+  const pickStat = new Map<string, { n: number; exact: number }>();
+  if (results)
+    for (const c of ["monde", "france"] as const)
+      results[c].forEach((s, i) => {
+        for (const x of [s, s.also]) {
+          if (!x?.id) continue;
+          const mine = picks.filter((p) => p.category === c && p.athlete_id === x.id);
+          pickStat.set(`${c}-${x.id}`, { n: new Set(mine.map((p) => p.user_id)).size, exact: new Set(mine.filter((p) => p.position === i + 1).map((p) => p.user_id)).size });
+        }
+      });
 
   // joueurs connectés, saison close : chaque place dévoilée ouvre son récap
   const viewer = await getUser();
@@ -64,9 +70,9 @@ export default async function TopEurosport({ searchParams }: { searchParams: Pro
               ))}
             </HiddenBlock>
           )}
-          {results[c].map((a0, i) => {
-            if (!a0.name) return null;
-            const a = results[c][i];
+          {results[c].flatMap((a0, i) => [a0, a0.also].map((a, k) => {
+            if (!a?.name) return null;
+            const tie = !!a0.also;
             const info = a.id ? athletes.get(a.id) : undefined;
             const cc = info?.country.trim() || EXTRA_FLAGS[a.name] || (c === "france" ? "FR" : "");
             const st = a.id ? pickStat.get(`${c}-${a.id}`) : undefined;
@@ -82,19 +88,20 @@ export default async function TopEurosport({ searchParams }: { searchParams: Pro
                     )}
                   </small>
                 </span>
+                {tie && <span className="chip tie">ex-aequo</span>}
                 {isNew(i + 1) && <span className="chip new">nouveau</span>}
                 {showWho && <span className="chev" aria-hidden>›</span>}
               </div>
             );
             return (
-              <li key={i} className={`fp ${isNew(i + 1) ? "fresh" : ""} ${showWho ? "has-who" : ""}`}>
+              <li key={`${i}-${k}`} className={`fp ${isNew(i + 1) ? "fresh" : ""} ${showWho ? "has-who" : ""}`}>
                 <span className={`medal ${i < 3 ? `m${i + 1}` : ""}`}>{i + 1}</span>
                 {showWho ? (
-                  <Link href={`/palmares/${c}/${i + 1}${season !== now ? `?saison=${season}` : ""}`} className="fp-link">{tile}</Link>
+                  <Link href={`/palmares/${c}/${i + 1}?${new URLSearchParams({ ...(season !== now ? { saison: String(season) } : {}), ...(k ? { ex: "2" } : {}) })}`} className="fp-link">{tile}</Link>
                 ) : tile}
               </li>
             );
-          })}
+          }))}
         </ol>
       </Pane>
     );

@@ -55,7 +55,7 @@ export function LastReveal({ reveal, href }: { reveal: Reveal; href: string }) {
     <Link href={href} className="reveal-status" scroll={false}>
       <span className="rs-dot" aria-hidden />
       <span className="grow">
-        <small>Dernière révélation · {place(last.position)} {last.category === "monde" ? "Monde" : "France"}</small>
+        <small>Dernière révélation · {place(last.position)} {last.category === "monde" ? "Monde" : "France"}{last.tie ? " ex-aequo" : ""}</small>
         <strong>{last.name}</strong>
       </span>
       <span className="chev" aria-hidden>›</span>

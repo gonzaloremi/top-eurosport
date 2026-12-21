@@ -16,19 +16,22 @@ const label = (c: Category) => (c === "monde" ? "Monde" : "France");
  */
 export default async function PlaceRecap({
   params, searchParams,
-}: { params: Promise<{ cat: string; pos: string }>; searchParams: Promise<{ saison?: string }> }) {
+}: { params: Promise<{ cat: string; pos: string }>; searchParams: Promise<{ saison?: string; ex?: string }> }) {
   await requireUser();
   await ensureSchema();
   const { cat, pos: rawPos } = await params;
-  const { saison } = await searchParams;
+  const { saison, ex } = await searchParams;
   const c = cat === "monde" || cat === "france" ? (cat as Category) : null;
   const pos = Number(rawPos);
   const season = saison ? Number(saison) : currentSeason();
   if (!c || !Number.isInteger(pos) || pos < 1 || pos > 10 || !isLocked(season)) notFound();
 
   const results = await getResults(season);
-  const off = results[c][pos - 1];
-  if (!off?.name) notFound(); // place pas encore dévoilée
+  const slot = results[c][pos - 1];
+  if (!slot?.name) notFound(); // place pas encore dévoilée
+  // ex-aequo : ?ex=2 affiche le 2e athlète de la place
+  const off = ex === "2" && slot.also ? slot.also : slot;
+  const other = slot.also ? (off === slot ? slot.also : slot) : null;
   const reveal = revealState(results);
   const isNew = !reveal.complete && reveal.latest.some((l) => l.category === c && l.position === pos);
 
@@ -42,7 +45,9 @@ export default async function PlaceRecap({
     FROM predictions p JOIN users u ON u.id = p.user_id
     WHERE p.season = ${season} AND p.category = ${c} AND p.position <= 10 AND p.athlete <> ''
     ORDER BY u.display_name`;
-  const same = (p: (typeof preds)[number]) => (off.id && p.athlete_id ? p.athlete_id === off.id : p.athlete === off.name);
+  const is = (a: { id: number | null; name: string }) => (p: (typeof preds)[number]) => (a.id && p.athlete_id ? p.athlete_id === a.id : p.athlete === a.name);
+  const same = is(off);
+  const anyOfficial = (p: (typeof preds)[number]) => same(p) || (!!other && is(other)(p));
   const players = [...new Map(preds.map((p) => [p.user_id, p.name])).entries()];
   const had = preds.filter(same);
   const hadIds = new Set(had.map((p) => p.user_id));
@@ -56,7 +61,7 @@ export default async function PlaceRecap({
   for (const p of preds.filter((p) => p.position === pos)) {
     const a = p.athlete_id ? athletes.get(p.athlete_id) : undefined;
     const k = p.athlete_id ? `#${p.athlete_id}` : p.athlete;
-    const g = groups.get(k) ?? { label: a ? shortName(a.display_name, a.last_name, 26) : p.athlete, cc: a?.country.trim() ?? "", names: [], good: same(p) };
+    const g = groups.get(k) ?? { label: a ? shortName(a.display_name, a.last_name, 26) : p.athlete, cc: a?.country.trim() ?? "", names: [], good: anyOfficial(p) };
     g.names.push(p.name);
     groups.set(k, g);
   }
@@ -79,7 +84,7 @@ export default async function PlaceRecap({
       <Pane tone={tone} className="recap-hero">
         <div className="rh-top">
           <span className={`rh-place ${pos <= 3 ? `m${pos}` : ""}`}>{place(pos)}</span>
-          <span className="rh-cat">{label(c)}{isNew && <span className="chip new">nouveau</span>}</span>
+          <span className="rh-cat">{label(c)}{other && <span className="chip tie">ex-aequo</span>}{isNew && <span className="chip new">nouveau</span>}</span>
         </div>
         <div className="rh-who">
           <span className="rh-flag">{flag(info?.country.trim() || (c === "france" ? "FR" : "")) || "🏳️"}</span>
@@ -93,6 +98,11 @@ export default async function PlaceRecap({
           <div><strong>{exact.length}</strong><span>pile à la {place(pos)}</span></div>
           <div><strong>{missing.length}</strong><span>ne l&apos;avai{missing.length > 1 ? "ent" : "t"} pas</span></div>
         </div>
+        {other && (
+          <Link className="rh-tie" href={`/palmares/${c}/${pos}?${new URLSearchParams({ ...(qs ? { saison: String(season) } : {}), ...(off === slot ? { ex: "2" } : {}) })}`}>
+            Ex-aequo à la {place(pos)} avec <strong>{other.name}</strong> <span aria-hidden>›</span>
+          </Link>
+        )}
       </Pane>
 
       <section className="recap-card">

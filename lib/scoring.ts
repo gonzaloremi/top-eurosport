@@ -18,9 +18,13 @@ export type PickScore = { position: number; athlete: string; points: 0 | 1 | 3 }
  *  - 1 pt  : athlète présent dans le top 10 officiel, mais mal placé
  *  - 0 pt  : athlète absent du top 10
  */
+/** Une place officielle : un athlète, ou plusieurs en cas d'ex-aequo. */
+export type OfficialSlot = string | string[];
+const atPlace = (o: OfficialSlot | undefined) => (Array.isArray(o) ? o.filter(Boolean) : o ? [o] : []);
+
 export function scoreCategory(
   picks: Top10,
-  official: Top10,
+  official: OfficialSlot[],
   aliases: Map<string, string> = new Map(),
   keyOf: (n: string) => string = normalize
 ): { total: number; exact: number; found: number; details: PickScore[] } {
@@ -28,8 +32,9 @@ export function scoreCategory(
     const k = keyOf(n);
     return aliases.get(k) ?? k;
   };
-  const officialKeys = official.map((a) => (a ? key(a) : ""));
-  const officialSet = new Set(officialKeys.filter(Boolean));
+  // ex-aequo : chaque athlète de la place compte comme « bonne place »
+  const officialKeys = official.map((a) => atPlace(a).map(key));
+  const officialSet = new Set(officialKeys.flat());
   const seen = new Set<string>();
   let total = 0;
   let exact = 0;
@@ -40,7 +45,7 @@ export function scoreCategory(
     if (seen.has(k)) return { position: i + 1, athlete, points: 0 }; // doublon (après fusion)
     seen.add(k);
     let points: 0 | 1 | 3 = 0;
-    if (officialKeys[i] && officialKeys[i] === k) {
+    if (officialKeys[i]?.includes(k)) {
       points = 3;
       exact++;
     } else if (officialSet.has(k)) points = 1;
@@ -90,17 +95,18 @@ export type RevealPick = PickScore & { hidden: boolean; pending: boolean; early:
  *  - les autres places non dévoilées restent cachées (hidden).
  * Le score ne baisse jamais et, une fois les 10 places dévoilées, il vaut exactement scoreCategory.
  */
-export function scoreProgressive(picks: string[], official: string[]) {
-  const complete = official.length > 0 && official.every(Boolean);
+export function scoreProgressive(picks: string[], official: OfficialSlot[]) {
+  const complete = official.length > 0 && official.every((o) => atPlace(o).length > 0);
   const res = scoreCategory(picks, official, new Map(), (k) => k);
   const details: RevealPick[] = res.details.map((d, i) => {
-    const early = !official[i] && d.points > 0;
+    const shown = atPlace(official[i]).length > 0;
+    const early = !shown && d.points > 0;
     return {
       ...d,
       early,
-      hidden: !official[i] && !early,
-      pending: !!official[i] && !!picks[i] && d.points === 0 && !complete,
+      hidden: !shown && !early,
+      pending: shown && !!picks[i] && d.points === 0 && !complete,
     };
   });
-  return { total: res.total, exact: res.exact, found: res.found, details, revealed: official.filter(Boolean).length };
+  return { total: res.total, exact: res.exact, found: res.found, details, revealed: official.filter((o) => atPlace(o).length > 0).length };
 }

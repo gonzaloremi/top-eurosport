@@ -26,6 +26,12 @@ export function currentSeason(now_ = now()): number {
 }
 
 /** Date limite : 21 décembre 23:59, heure de Paris (UTC+1 en hiver) — avant le début du compte à rebours Eurosport. */
+/** Ex-aequo officiels : un 2e athlète qui partage une place (ex. 2026 : 10e France = Jeanmonnot et Wembanyama). */
+export type Tie = { category: Category; position: number; id: number; name: string; at: string };
+export const TIES: Record<number, Tie[]> = {
+  2026: [{ category: "france", position: 10, id: 43, name: "Victor Wembanyama", at: "2026-12-21T15:55:00Z" }],
+};
+
 /** Places figées lors de la réouverture, même si le résultat n'est pas encore saisi dans l'admin. */
 export function forcedFrozen(season: number): Record<Category, number[]> {
   if (season === 2026) return { monde: [], france: [10] };
