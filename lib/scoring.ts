@@ -91,8 +91,8 @@ export type RevealPick = PickScore & { hidden: boolean; pending: boolean; early:
  *  - 3 pts / 1 pt comme d'habitude, calculés sur les athlètes déjà dévoilés ;
  *  - un athlète déjà dévoilé ailleurs que là où on l'a placé rapporte son point tout de suite,
  *    même si notre place n'est pas encore dévoilée (« early ») : ce sera forcément 1 pt ;
- *  - 0 « en attente » tant que l'athlète choisi à une place dévoilée peut encore apparaître plus haut ;
- *  - les autres places non dévoilées restent cachées (hidden).
+ *  - seuls les pronos qui sont des athlètes déjà dévoilés sont visibles ; tout le reste reste caché (hidden)
+ *    jusqu'à ce que le top soit entièrement dévoilé, même à une place déjà dévoilée.
  * Le score ne baisse jamais et, une fois les 10 places dévoilées, il vaut exactement scoreCategory.
  */
 export function scoreProgressive(picks: string[], official: OfficialSlot[]) {
@@ -104,8 +104,10 @@ export function scoreProgressive(picks: string[], official: OfficialSlot[]) {
     return {
       ...d,
       early,
-      hidden: !shown && !early,
-      pending: shown && !!picks[i] && d.points === 0 && !complete,
+      // on ne montre que les athlètes déjà dévoilés : un prono pas encore dévoilé reste caché,
+      // même à une place dévoilée (on ne voit pas « la 10e de tout le monde »)
+      hidden: !complete && d.points === 0,
+      pending: false,
     };
   });
   return { total: res.total, exact: res.exact, found: res.found, details, revealed: official.filter((o) => atPlace(o).length > 0).length };

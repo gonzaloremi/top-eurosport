@@ -57,16 +57,22 @@ export default async function PlaceRecap({
   const maxCount = Math.max(1, ...byPos.map((r) => r.names.length));
 
   // qui a mis quoi à cette place
-  const groups = new Map<string, { label: string; cc: string; names: string[]; good: boolean }>();
+  // tant que le top n'est pas entièrement dévoilé, on ne montre que les athlètes déjà dévoilés
+  const catComplete = results[c].every((s) => s.name);
+  const revealedAll = results[c].flatMap((s) => [s, s.also]).filter((x): x is NonNullable<typeof x> => !!x?.name);
+  const isRevealed = (p: (typeof preds)[number]) => revealedAll.some((r) => is(r)(p));
+  const groups = new Map<string, { label: string; cc: string; names: string[]; good: boolean; known: boolean }>();
   for (const p of preds.filter((p) => p.position === pos)) {
     const a = p.athlete_id ? athletes.get(p.athlete_id) : undefined;
     const k = p.athlete_id ? `#${p.athlete_id}` : p.athlete;
-    const g = groups.get(k) ?? { label: a ? shortName(a.display_name, a.last_name, 26) : p.athlete, cc: a?.country.trim() ?? "", names: [], good: anyOfficial(p) };
+    const g = groups.get(k) ?? { label: a ? shortName(a.display_name, a.last_name, 26) : p.athlete, cc: a?.country.trim() ?? "", names: [], good: anyOfficial(p), known: isRevealed(p) };
     g.names.push(p.name);
     groups.set(k, g);
   }
-  const atPlace = [...groups.values()].sort((a, b) => Number(b.good) - Number(a.good) || b.names.length - a.names.length);
-  const empty = players.length - atPlace.reduce((t, g) => t + g.names.length, 0);
+  const allAtPlace = [...groups.values()].sort((a, b) => Number(b.good) - Number(a.good) || b.names.length - a.names.length);
+  const atPlace = catComplete ? allAtPlace : allAtPlace.filter((g) => g.known);
+  const secret = allAtPlace.filter((g) => !atPlace.includes(g)).reduce((t, g) => t + g.names.length, 0);
+  const empty = players.length - allAtPlace.reduce((t, g) => t + g.names.length, 0);
 
   // places dévoilées voisines (navigation)
   const shown = results[c].map((s, i) => (s.name ? i + 1 : 0)).filter(Boolean);
@@ -134,7 +140,7 @@ export default async function PlaceRecap({
       <section className="recap-card">
         <h2>Qui a mis quoi à la {place(pos)} place</h2>
         {atPlace.length === 0 ? (
-          <p className="muted">Personne n&apos;avait rempli cette place.</p>
+          <p className="muted">{secret ? "Personne n'avait un athlète déjà dévoilé à cette place." : "Personne n'avait rempli cette place."}</p>
         ) : (
           <ul className="recap-groups">
             {atPlace.map((g) => (
@@ -148,6 +154,11 @@ export default async function PlaceRecap({
               </li>
             ))}
           </ul>
+        )}
+        {secret > 0 && (
+          <p className="muted small" style={{ marginTop: 8 }}>
+            🔒 {secret} joueur{secret > 1 ? "s ont" : " a"} mis un athlète pas encore dévoilé : on le saura plus tard.
+          </p>
         )}
         {empty > 0 && <p className="muted small" style={{ marginTop: 8 }}>{empty} joueur{empty > 1 ? "s" : ""} sans prono à cette place.</p>}
       </section>

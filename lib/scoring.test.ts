@@ -57,7 +57,8 @@ test("révélation progressive : places cachées, score croissant, score final i
     const r = scoreProgressive(pick, partial);
     assert.ok(r.total >= last, "le score ne baisse jamais");
     last = r.total;
-    r.details.forEach((d, i) => assert.equal(d.hidden || d.early, i + 1 < depth));
+    // seuls les athlètes déjà dévoilés sont visibles
+    if (depth > 1) r.details.forEach((d) => assert.equal(d.hidden, d.points === 0));
     // un athlète déjà dévoilé ailleurs rapporte son point tout de suite
     r.details.forEach((d) => d.early && assert.equal(d.points, 1));
     if (depth > 1) assert.ok(r.details.every((d) => !d.pending || d.points === 0));
@@ -67,8 +68,8 @@ test("révélation progressive : places cachées, score croissant, score final i
   const r8 = scoreProgressive(pick, off.map((k, i) => (i >= 7 ? k : "")));
   assert.equal(r8.total, 4); // h exact à la 8e + j (prono 6e) déjà dévoilé 10e → 1 pt tout de suite
   assert.equal(r8.details[5].early, true);
-  assert.equal(r8.details[8].pending, true);
-  assert.equal(r8.details[9].pending, true);
+  assert.equal(r8.details[8].hidden, true); // « d » à la 9e : pas encore dévoilé → caché
+  assert.equal(r8.details[9].hidden, true); // « x » à la 10e : pas dans le top → caché tant que tout n'est pas dévoilé
   assert.equal(r8.details[0].points, 0);
 });
 
