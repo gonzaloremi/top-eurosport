@@ -54,8 +54,10 @@ export default async function Fiche({
   const list = (c: Category) => {
     if (!d || !raw) return <p className="muted fiche-empty">Pas de prono pour ce top.</p>;
     const lines = d[c].details;
-    const hidden = lines.filter((l) => l.hidden);
-    const hiddenFirst = hidden.length > 0 && hidden[0].position < (lines.find((l) => !l.hidden)?.position ?? 11);
+    // places pas encore dévoilées (dont celles qui ont déjà rapporté leur point, « early »)
+    const hidden = lines.filter((l) => l.hidden || l.early);
+    const shown = lines.filter((l) => !l.hidden && !l.early);
+    const hiddenFirst = hidden.length > 0 && hidden[0].position < (shown[0]?.position ?? 11);
     const row = (g: (typeof lines)[number]) => {
       const slot = raw[c][g.position - 1];
       const a = slot?.id ? athletes.get(slot.id) : undefined;
@@ -95,7 +97,7 @@ export default async function Fiche({
         </div>
         <ol className="fiche-picks">
           {hiddenFirst && hidden.length > 0 && block}
-          {lines.filter((l) => !l.hidden).map(row)}
+          {shown.map(row)}
           {!hiddenFirst && hidden.length > 0 && block}
         </ol>
       </Pane>

@@ -204,21 +204,13 @@ export function onboardingDone(o: Awaited<ReturnType<typeof getOnboarding>>) {
 }
 
 /**
- * Suggestions rapides quand on touche une case vide : les sportifs les plus choisis cette saison
- * (au moins 3 joueurs, pour ne rien dévoiler d'un prono individuel), complétés par les tops officiels
- * des saisons précédentes.
+ * Suggestions rapides quand on touche une case vide : uniquement les tops officiels Eurosport
+ * des saisons précédentes (infos publiques), mélangés. Aucun prono des joueurs n'est utilisé,
+ * pour ne donner aucun indice sur les choix des autres.
  */
 export async function getSuggestions(season: number, max = 12): Promise<Record<Category, number[]>> {
   await ensureSchema();
-  const [athletes, popular] = await Promise.all([
-    allAthletes(),
-    sql<{ category: Category; athlete_id: number }[]>`
-      SELECT category, athlete_id FROM predictions
-      WHERE season = ${season} AND position <= 10 AND athlete_id IS NOT NULL
-      GROUP BY category, athlete_id
-      HAVING count(DISTINCT user_id) >= 3
-      ORDER BY count(DISTINCT user_id) DESC, min(position)`,
-  ]);
+  const athletes = await allAthletes();
   const byId = new Map(athletes.map((a) => [a.id, a]));
   const resolve = makeResolver(athletes.filter((a) => a.status === "approved"));
   const out = { monde: [] as number[], france: [] as number[] };
@@ -227,12 +219,17 @@ export async function getSuggestions(season: number, max = 12): Promise<Record<C
       const a = id ? byId.get(id) : undefined;
       return !!a && a.status === "approved" && (cat === "monde" || a.country.trim() === "FR") && !out[cat].includes(a.id);
     };
-    for (const p of popular) if (p.category === cat && ok(p.athlete_id) && out[cat].length < max) out[cat].push(p.athlete_id);
     for (const y of [season - 1, season - 2])
       for (const n of HISTORY[y]?.[cat] ?? []) {
         const id = resolve(n);
-        if (ok(id) && out[cat].length < max) out[cat].push(id);
+        if (ok(id)) out[cat].push(id);
       }
+    // mélange : pas d'ordre qui ressemble à un classement
+    for (let i = out[cat].length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [out[cat][i], out[cat][j]] = [out[cat][j], out[cat][i]];
+    }
+    out[cat] = out[cat].slice(0, max);
   }
   return out;
 }

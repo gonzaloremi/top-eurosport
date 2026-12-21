@@ -73,6 +73,8 @@ export async function login(_: FormState, fd: FormData): Promise<FormState> {
   if (!user || !(await bcrypt.compare(password, user.password_hash)))
     return { error: "Identifiant ou mot de passe incorrect." };
   await createSession(user.id);
+  // Reconnexion : le pop-up d'installation est proposé une fois (cookie lu puis effacé côté client).
+  (await cookies()).set("top10-just-logged", "1", { path: "/", maxAge: 120, sameSite: "lax" });
   redirect(next);
 }
 

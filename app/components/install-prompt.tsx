@@ -10,15 +10,6 @@ type W = Window & { __bip?: BIPEvent | null };
 
 const KEY = "top10-install-dismissed";
 
-function dismissedRecently(days: number) {
-  try {
-    const t = Number(localStorage.getItem(KEY) || 0);
-    return Date.now() - t < 1000 * 60 * 60 * 24 * days;
-  } catch {
-    return false;
-  }
-}
-
 // Navigateurs intégrés (Facebook, Messenger, Instagram, TikTok, Snapchat, LinkedIn…) :
 // pas d'« écran d'accueil » ni d'installation possible.
 export function isInAppBrowser(ua: string) {
@@ -55,7 +46,7 @@ export function isStandalone() {
   );
 }
 
-export function InstallPrompt({ pseudo, picked = false }: { pseudo?: string; picked?: boolean }) {
+export function InstallPrompt({ pseudo, picked = false, installed = false }: { pseudo?: string; picked?: boolean; installed?: boolean }) {
   const [mode, setMode] = useState<Mode | null>(null);
   const [evt, setEvt] = useState<BIPEvent | null>(null);
   const [copied, setCopied] = useState(false);
@@ -127,9 +118,20 @@ export function InstallPrompt({ pseudo, picked = false }: { pseudo?: string; pic
       };
     }
 
-    // Proposée une fois le 1er prono saisi (étape 2 de la checklist), sans attendre Chrome.
-    if (!isMobile || !pseudo || !picked || path.startsWith("/connexion")) return cleanup;
-    if (dismissedRecently(inApp ? 3 : 2)) return cleanup;
+    // Proposée automatiquement à deux moments seulement, pour un joueur sur mobile sans l'app :
+    // juste après une reconnexion (pseudo + mot de passe), et une fois après le 1er prono d'un nouveau joueur.
+    if (!isMobile || !pseudo || installed || path.startsWith("/connexion")) return cleanup;
+    let justLogged = false;
+    try {
+      justLogged = document.cookie.split("; ").includes("top10-just-logged=1");
+      if (justLogged) document.cookie = "top10-just-logged=; path=/; max-age=0";
+    } catch {}
+    const firstKey = `top10-install-first-${pseudo}`;
+    let firstDone = true;
+    try {
+      firstDone = !!localStorage.getItem(firstKey);
+    } catch {}
+    if (!justLogged && !(picked && !firstDone)) return cleanup;
     // On laisse la coche de l'étape 1 s'animer, et on n'interrompt pas une saisie en cours :
     // le pop-up arrive quand plus aucun champ n'est actif.
     const start = Date.now();
@@ -145,6 +147,9 @@ export function InstallPrompt({ pseudo, picked = false }: { pseudo?: string; pic
       else if (!idleSince) idleSince = Date.now();
       if (idleSince && Date.now() - idleSince >= 1200 && Date.now() - start >= 1800) {
         clearInterval(iv);
+        try {
+          localStorage.setItem(firstKey, "1");
+        } catch {}
         setMode((m) => m ?? best());
       }
     }, 300);
@@ -152,7 +157,7 @@ export function InstallPrompt({ pseudo, picked = false }: { pseudo?: string; pic
       clearInterval(iv);
       cleanup();
     };
-  }, [pseudo, picked, path]);
+  }, [pseudo, picked, installed, path]);
 
   // Le jeton est préparé dès l'affichage : le tap sur « Installer l'app » part sans attendre.
   useEffect(() => {

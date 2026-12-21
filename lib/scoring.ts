@@ -75,24 +75,28 @@ export function rankBy<T>(rows: T[], score: (r: T) => number, tiebreak: (r: T) =
 
 export type { Category };
 
-export type RevealPick = PickScore & { hidden: boolean; pending: boolean };
+export type RevealPick = PickScore & { hidden: boolean; pending: boolean; early: boolean };
 
 /**
  * Révélation progressive (Eurosport dévoile une place par jour, de la 10e à la 1re).
- * Seules les places déjà dévoilées comptent et sont montrées :
  *  - 3 pts / 1 pt comme d'habitude, calculés sur les athlètes déjà dévoilés ;
- *  - 0 « en attente » tant que l'athlète choisi peut encore apparaître plus haut ;
- *  - les places non dévoilées restent cachées (hidden) et ne rapportent rien pour l'instant.
- * Une fois les 10 places dévoilées, le score est exactement celui de scoreCategory.
+ *  - un athlète déjà dévoilé ailleurs que là où on l'a placé rapporte son point tout de suite,
+ *    même si notre place n'est pas encore dévoilée (« early ») : ce sera forcément 1 pt ;
+ *  - 0 « en attente » tant que l'athlète choisi à une place dévoilée peut encore apparaître plus haut ;
+ *  - les autres places non dévoilées restent cachées (hidden).
+ * Le score ne baisse jamais et, une fois les 10 places dévoilées, il vaut exactement scoreCategory.
  */
 export function scoreProgressive(picks: string[], official: string[]) {
   const complete = official.length > 0 && official.every(Boolean);
-  const masked = picks.map((k, i) => (official[i] ? k : ""));
-  const res = scoreCategory(masked, official, new Map(), (k) => k);
-  const details: RevealPick[] = res.details.map((d, i) => ({
-    ...d,
-    hidden: !official[i],
-    pending: !!official[i] && !!masked[i] && d.points === 0 && !complete,
-  }));
+  const res = scoreCategory(picks, official, new Map(), (k) => k);
+  const details: RevealPick[] = res.details.map((d, i) => {
+    const early = !official[i] && d.points > 0;
+    return {
+      ...d,
+      early,
+      hidden: !official[i] && !early,
+      pending: !!official[i] && !!picks[i] && d.points === 0 && !complete,
+    };
+  });
   return { total: res.total, exact: res.exact, details, revealed: official.filter(Boolean).length };
 }
