@@ -1,7 +1,7 @@
 import { requireUser } from "@/lib/auth";
 import { frozenSlots, revealedIn } from "@/lib/freeze";
 import { getResults, getCatalogLite, getLeague, getOnboarding, getPredictions, getSuggestions, emptySlots } from "@/lib/data";
-import { PRONO_SLOTS, currentSeason, isLocked, timeLeft } from "@/lib/season";
+import { PRONO_SLOTS, currentSeason, forcedFrozen, isLocked, timeLeft } from "@/lib/season";
 import { proposeAthlete, savePredictions } from "../actions";
 import { Top10Form } from "../components/forms";
 import { Onboarding } from "../components/onboarding";
@@ -18,14 +18,18 @@ export default async function Pronos({ searchParams }: { searchParams: Promise<{
   ]);
   const mine = preds.get(user.id) ?? emptySlots(PRONO_SLOTS);
   // Réouverture : places déjà dévoilées par Eurosport figées, athlètes dévoilés exclus de la recherche.
-  const frozen = { monde: frozenSlots(mine.monde, official.monde), france: frozenSlots(mine.france, official.france) };
+  const forced = forcedFrozen(season);
+  const frozen = {
+    monde: frozenSlots(mine.monde, official.monde, 10, forced.monde),
+    france: frozenSlots(mine.france, official.france, 10, forced.france),
+  };
   const banned = {
     monde: revealedIn(official.monde).map((o) => o.id).filter((x): x is number => !!x),
     france: revealedIn(official.france).map((o) => o.id).filter((x): x is number => !!x),
   };
   const anyFrozen = !locked && (banned.monde.length > 0 || banned.france.length > 0 || frozen.monde.some(Boolean) || frozen.france.some(Boolean));
   const revealedPlaces = (["monde", "france"] as const).flatMap((c) =>
-    official[c].map((o, i) => (o.name ? `${i + 1}e ${c === "monde" ? "Monde" : "France"}` : "")).filter(Boolean)
+    official[c].map((o, i) => (o.name || forced[c].includes(i + 1) ? `${i + 1}e ${c === "monde" ? "Monde" : "France"}` : "")).filter(Boolean)
   );
   const { bienvenue } = await searchParams;
   const welcomeAll = bienvenue === "tous";
@@ -62,8 +66,8 @@ export default async function Pronos({ searchParams }: { searchParams: Promise<{
             <div className="freeze-note">
               <span aria-hidden>🔒</span>
               <span>
-                <strong>{revealedPlaces.join(" · ")} déjà dévoilée{revealedPlaces.length > 1 ? "s" : ""} par Eurosport</strong>
-                <span className="muted small"> · ces cases sont figées, tout le reste est modifiable jusqu&apos;à 23h59.</span>
+                <strong>{revealedPlaces.join(" et ")} figée{revealedPlaces.length > 1 ? "s" : ""}</strong>
+                <span className="muted small"> · déjà dévoilée{revealedPlaces.length > 1 ? "s" : ""} par Eurosport. Tout le reste est modifiable jusqu&apos;à 23h59.</span>
               </span>
             </div>
           )}

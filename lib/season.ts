@@ -26,6 +26,12 @@ export function currentSeason(now_ = now()): number {
 }
 
 /** Date limite : 21 décembre 23:59, heure de Paris (UTC+1 en hiver) — avant le début du compte à rebours Eurosport. */
+/** Places figées lors de la réouverture, même si le résultat n'est pas encore saisi dans l'admin. */
+export function forcedFrozen(season: number): Record<Category, number[]> {
+  if (season === 2026) return { monde: [10], france: [10] };
+  return { monde: [], france: [] };
+}
+
 export function deadline(season: number): Date {
   return new Date(Date.UTC(season, 11, 21, 23, 0, 0));
 }

@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { sql, ensureSchema } from "@/lib/db";
 import { createSession, destroySession, getUser, requireUser, requireAdmin } from "@/lib/auth";
-import { CATEGORIES, PRONO_SLOTS, TOP, currentSeason, isLocked, now as clock, type Category } from "@/lib/season";
+import { CATEGORIES, PRONO_SLOTS, TOP, currentSeason, forcedFrozen, isLocked, now as clock, type Category } from "@/lib/season";
 import { normalize, type Lite } from "@/lib/search";
 import { displayName, insertAthlete, mergeAthletes, toLite } from "@/lib/athletes";
 import { safeNext } from "@/lib/safe-next";
@@ -196,8 +196,9 @@ export async function savePredictions(_: FormState, fd: FormData): Promise<FormS
   const mine = before.get(user.id) ?? emptySlots(PRONO_SLOTS);
   for (const c of CATEGORIES) {
     const revealed = revealedIn(official[c]);
-    if (!revealed.length) continue;
-    const frozen = frozenSlots(mine[c], official[c], TOP);
+    const forced = forcedFrozen(season)[c];
+    if (!revealed.length && !forced.length) continue;
+    const frozen = frozenSlots(mine[c], official[c], TOP, forced);
     for (let i = 0; i < PRONO_SLOTS; i++) {
       if (frozen[i]) lists[c][i] = { id: mine[c][i].id, name: mine[c][i].name };
       else {
