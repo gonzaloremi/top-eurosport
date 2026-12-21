@@ -23,7 +23,7 @@ export function scoreCategory(
   official: Top10,
   aliases: Map<string, string> = new Map(),
   keyOf: (n: string) => string = normalize
-): { total: number; exact: number; details: PickScore[] } {
+): { total: number; exact: number; found: number; details: PickScore[] } {
   const key = (n: string) => {
     const k = keyOf(n);
     return aliases.get(k) ?? k;
@@ -33,6 +33,7 @@ export function scoreCategory(
   const seen = new Set<string>();
   let total = 0;
   let exact = 0;
+  let found = 0;
   const details: PickScore[] = picks.map((athlete, i) => {
     if (!athlete || officialSet.size === 0) return { position: i + 1, athlete, points: 0 };
     const k = key(athlete);
@@ -44,9 +45,10 @@ export function scoreCategory(
       exact++;
     } else if (officialSet.has(k)) points = 1;
     total += points;
+    if (points > 0) found++;
     return { position: i + 1, athlete, points };
   });
-  return { total, exact, details };
+  return { total, exact, found, details };
 }
 
 export type Standing = {
@@ -57,8 +59,10 @@ export type Standing = {
   france: number;
   total: number;
   exact: number;
+  /** départage : nombre d'athlètes trouvés dans le top 10 (bien ou mal placés), par maillot */
+  found: { monde: number; france: number; total: number };
   /** scores avant la dernière révélation (pour les flèches ▲▼), absent s'il n'y en a pas */
-  prev?: { monde: number; france: number; total: number; exact: number };
+  prev?: { monde: number; france: number; total: number; exact: number; found: { monde: number; france: number; total: number } };
 };
 
 export function rankBy<T>(rows: T[], score: (r: T) => number, tiebreak: (r: T) => number) {
@@ -98,5 +102,5 @@ export function scoreProgressive(picks: string[], official: string[]) {
       pending: !!official[i] && !!picks[i] && d.points === 0 && !complete,
     };
   });
-  return { total: res.total, exact: res.exact, details, revealed: official.filter(Boolean).length };
+  return { total: res.total, exact: res.exact, found: res.found, details, revealed: official.filter(Boolean).length };
 }

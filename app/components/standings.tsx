@@ -7,7 +7,8 @@ import { rankBy, type Standing } from "@/lib/scoring";
 type Key = "monde" | "france" | "total";
 
 function ranked(standings: Standing[], k: Key) {
-  return rankBy(standings.filter((s) => s.submitted), (s) => s[k], (s) => s.exact);
+  // départage : à points égaux, le plus d'athlètes trouvés dans ce top 10 passe devant
+  return rankBy(standings.filter((s) => s.submitted), (s) => s[k], (s) => s.found[k]);
 }
 
 export function YellowJersey({ standings, meId, published, linkQuery }: { standings: Standing[]; meId: number; published: boolean; linkQuery?: string }) {
@@ -61,13 +62,13 @@ export function standingRows(standings: Standing[], k: Key) {
   const withPrev = rows.filter((r) => r.row.prev);
   const prevRank = new Map(
     withPrev.length
-      ? rankBy(withPrev.map((r) => r.row), (s) => s.prev![k], (s) => s.prev!.exact).map(({ rank, row }) => [row.userId, rank])
+      ? rankBy(withPrev.map((r) => r.row), (s) => s.prev![k], (s) => s.prev!.found[k]).map(({ rank, row }) => [row.userId, rank])
       : []
   );
   return rows.map(({ rank, row }) => {
     const before = prevRank.get(row.userId);
     return {
-      rank, id: row.userId, name: row.name, pts: row[k],
+      rank, id: row.userId, name: row.name, pts: row[k], found: row.found[k],
       move: before !== undefined ? before - rank : undefined,
       gain: row.prev ? row[k] - row.prev[k] : undefined,
     };

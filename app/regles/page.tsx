@@ -47,7 +47,7 @@ export default function Regles() {
             </li>
           </ul>
         </li>
-        <li>En cas d&apos;égalité, celui qui a le plus d&apos;athlètes à la bonne place passe devant.</li>
+        <li>En cas d&apos;égalité de points, celui qui a trouvé le plus d&apos;athlètes du top 10 (bien ou mal placés) passe devant.</li>
         <li>
           Eurosport dévoile son top 10 place par place, de la 10e à la 1re. À chaque révélation, les pronos de tout le
           monde à cette place sont dévoilés et le classement se met à jour. Un athlète choisi à une place déjà dévoilée

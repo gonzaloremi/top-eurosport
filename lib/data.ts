@@ -93,8 +93,11 @@ export function revealState(results: Slots) {
     complete: CATEGORIES.every((c) => results[c].every((s) => s.name)),
     /** places dévoilées lors de la dernière révélation */
     latest: CATEGORIES.flatMap((c) =>
-      results[c].flatMap((s, i) => (s.name && s.at && parisDay(s.at) === last ? [{ category: c, position: i + 1, name: s.name }] : []))
+      results[c].flatMap((s, i) => (s.name && s.at && parisDay(s.at) === last ? [{ category: c, position: i + 1, name: s.name, at: s.at }] : []))
     ),
+    /** la toute dernière place dévoilée */
+    last: CATEGORIES.flatMap((c) => results[c].flatMap((s, i) => (s.name && s.at ? [{ category: c, position: i + 1, name: s.name, at: s.at }] : [])))
+      .sort((a, b) => +new Date(b.at) - +new Date(a.at) || a.position - b.position)[0] ?? null,
     lastDay: last,
     hasPrevious: days.length > 1,
   };
@@ -145,8 +148,10 @@ export async function computeStandings(members: { id: number; display_name: stri
       france: france.total,
       total: monde.total + france.total,
       exact: monde.exact + france.exact,
+      found: { monde: monde.found, france: france.found, total: monde.found + france.found },
       ...(pm && pf
-        ? { prev: { monde: pm.total, france: pf.total, total: pm.total + pf.total, exact: pm.exact + pf.exact } }
+        ? { prev: { monde: pm.total, france: pf.total, total: pm.total + pf.total, exact: pm.exact + pf.exact,
+            found: { monde: pm.found, france: pf.found, total: pm.found + pf.found } } }
         : {}),
     };
   });

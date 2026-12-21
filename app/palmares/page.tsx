@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { LastReveal } from "../components/reveal-board";
 import { Pane } from "../components/pane";
 import { sql, ensureSchema } from "@/lib/db";
 import { getResults, revealState } from "@/lib/data";
@@ -91,10 +92,7 @@ export default async function TopEurosport({ searchParams }: { searchParams: Pro
   return (
     <>
       <div className="section-title" style={{ marginTop: 6 }}>
-        <div>
-          <div className="kicker">Le verdict officiel</div>
-          <h1>Top 10 Eurosport</h1>
-        </div>
+        <h1>Résultats</h1>
         {seasons.length > 1 && (
           <nav className="season-switch">
             {seasons.map((s) => (
@@ -112,24 +110,12 @@ export default async function TopEurosport({ searchParams }: { searchParams: Pro
           et mettra le classement à jour.
         </p>
       )}
-      {inProgress && reveal.started && (
-        <div className="reveal-status">
-          <span className="rs-dot" aria-hidden />
-          <div>
-            <strong>
-              Révélation en cours ·{" "}
-              {reveal.monde.deepest === reveal.france.deepest && reveal.monde.deepest
-                ? `jusqu'à la ${place(reveal.monde.deepest)} place`
-                : `Monde ${reveal.monde.count}/10 · France ${reveal.france.count}/10`}
-            </strong>
-            <small>
-              Dernière révélation : {reveal.latest.map((l) => `${place(l.position)} ${l.category === "monde" ? "Monde" : "France"}, ${l.name}`).join(" · ")}
-            </small>
-          </div>
-        </div>
+      {inProgress && reveal.last && (
+        <LastReveal reveal={reveal}
+          href={`/palmares?${new URLSearchParams({ ...(season !== now ? { saison: String(season) } : {}), top: reveal.last.category })}`} />
       )}
 
-      {results && <FichePicks initial={top === "france" ? "france" : "monde"} monde={list("monde")} france={list("france")} />}
+      {results && <FichePicks key={top ?? ""} initial={(top === "france" || top === "monde" ? top : inProgress && reveal?.last ? reveal.last.category : "monde") as "monde" | "france"} monde={list("monde")} france={list("france")} />}
     </>
   );
 }

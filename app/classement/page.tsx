@@ -8,7 +8,7 @@ import { JerseyTabs, type JerseyKey } from "../components/jersey-tabs";
 import { ScopeSelect } from "../components/scope-select";
 import { InfoTip } from "../components/info-tip";
 import { JerseyHelp, JerseysHelp } from "../components/jersey-help";
-import { RevealLink } from "../components/reveal-board";
+import { LastReveal } from "../components/reveal-board";
 
 /** Classement général : tous les joueurs, toutes ligues confondues. */
 export default async function ClassementGeneral({ searchParams }: { searchParams: Promise<{ saison?: string; ligue?: string; maillot?: string }> }) {
@@ -23,12 +23,14 @@ export default async function ClassementGeneral({ searchParams }: { searchParams
 
   // Périmètre : tous les joueurs, ou une de mes ligues
   const myLeagues = await getMyLeagues(user.id);
-  const league = typeof ligue === "string" ? myLeagues.find((l) => l.code === ligue.toUpperCase()) : undefined;
+  // Par défaut : ma première ligue ; « ?ligue=general » pour tous les joueurs.
+  const league =
+    typeof ligue === "string" ? myLeagues.find((l) => l.code === ligue.toUpperCase()) : myLeagues[0];
   const players = league
     ? await getMembers(league.id)
     : await sql<{ id: number; display_name: string }[]>`SELECT id, display_name FROM users ORDER BY created_at`;
   const q = (extra: Record<string, string>) =>
-    `/classement?${new URLSearchParams({ ...(league ? { ligue: league.code } : {}), ...(season !== now ? { saison: String(season) } : {}), ...extra })}`;
+    `/classement?${new URLSearchParams({ ligue: league ? league.code : "general", ...(season !== now ? { saison: String(season) } : {}), ...extra })}`;
   const { standings, results, preds, reveal } = await computeStandings(players, season, user.id);
   const complete = players.filter((u) => {
     const p = preds.get(u.id);
@@ -39,7 +41,7 @@ export default async function ClassementGeneral({ searchParams }: { searchParams
   const initial: JerseyKey = maillot === "arc" || maillot === "bleu" ? maillot : "jaune";
   const seasonQ: Record<string, string> = season !== now ? { saison: String(season) } : {};
   const scopes = [
-    { value: "", label: `🌍 Général`, href: `/classement?${new URLSearchParams(seasonQ)}` },
+    { value: "", label: `🌍 Général`, href: `/classement?${new URLSearchParams({ ligue: "general", ...seasonQ })}` },
     ...myLeagues.map((l) => ({ value: l.code, label: `🏆 ${l.name}`, href: `/classement?${new URLSearchParams({ ligue: l.code, ...seasonQ })}` })),
   ];
   const tip = (k: "total" | "monde" | "france", title: string) => (
@@ -90,8 +92,12 @@ export default async function ClassementGeneral({ searchParams }: { searchParams
               🔒 Pronos fermés. Eurosport dévoile son top 10 place par place : le classement se met à jour à chaque révélation.
             </p>
           )}
+          {reveal.last && (
+            <LastReveal reveal={reveal}
+              href={`/classement?${new URLSearchParams({ ligue: league ? league.code : "general", ...seasonQ, maillot: reveal.last.category === "monde" ? "arc" : "bleu" })}`} />
+          )}
           <JerseyTabs
-            key={league?.code ?? "all"}
+            key={`${league?.code ?? "all"}-${initial}`}
             initial={initial}
             linkQuery={(() => { const p = new URLSearchParams({ ...(league ? { ligue: league.code } : {}), ...seasonQ }).toString(); return p ? `?${p}` : ""; })()}
             meId={user.id}
@@ -100,7 +106,6 @@ export default async function ClassementGeneral({ searchParams }: { searchParams
             help={{ jaune: tip("total", "Maillot jaune"), arc: tip("monde", "Maillot arc-en-ciel"), bleu: tip("france", "Maillot bleu") }}
             empty={<p className="muted" style={{ marginTop: 12 }}>Personne n&apos;a envoyé ses pronos.</p>}
           />
-          <RevealLink reveal={reveal} season={season} />
         </>
       )}
     </>

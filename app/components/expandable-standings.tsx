@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 
 /** move : places gagnées (+) ou perdues (−) depuis la dernière révélation ; gain : points gagnés. */
-type Row = { rank: number; id: number; name: string; pts: number; move?: number; gain?: number };
+type Row = { rank: number; id: number; name: string; pts: number; found?: number; move?: number; gain?: number };
 const LIMIT = 10;
 
 /**
@@ -21,9 +21,14 @@ export function ExpandableStandings({
     const content = (
       <>
         <span className={`medal ${published && r.rank <= 3 ? `m${r.rank}` : ""}`}>{published ? r.rank : "–"}</span>
-        <span className="who">
-          {published && r.rank === 1 && <span aria-hidden>👑 </span>}
-          {r.name}
+        <span className="who-wrap">
+          <span className="who">
+            {published && r.rank === 1 && <span aria-hidden>👑 </span>}
+            {r.name}
+          </span>
+          {published && r.found !== undefined && (
+            <small className="found">{r.found} athlète{r.found > 1 ? "s" : ""} dans le top 10</small>
+          )}
         </span>
         {published && r.move !== undefined && (
           <span className={`move ${r.move > 0 ? "up" : r.move < 0 ? "down" : "same"}`}
@@ -34,7 +39,7 @@ export function ExpandableStandings({
         {published && (
           <span className="score">
             {r.pts}
-            <small>pts</small>
+            <small>{r.pts > 1 ? "pts" : "pt"}</small>
           </span>
         )}
         {linkQuery !== undefined && <span className="chev" aria-hidden>›</span>}

@@ -26,7 +26,7 @@ export function Scoring() {
       <p className="help-points">
         <b>3 pts</b> si l&apos;athlète est à la bonne place, <b>1 pt</b> s&apos;il est dans le top 10 mais mal placé.
       </p>
-      <p className="help-note">En cas d&apos;égalité, celui qui a le plus de places exactes passe devant.</p>
+      <p className="help-note">En cas d&apos;égalité de points, celui qui a trouvé le plus d&apos;athlètes de ce top 10 (bien ou mal placés) passe devant.</p>
     </>
   );
 }

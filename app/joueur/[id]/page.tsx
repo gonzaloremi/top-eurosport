@@ -39,7 +39,7 @@ export default async function Fiche({
   const { standings, details, preds, reveal } = await computeStandings(scope, season, viewer.id);
   const published = reveal.started;
   const athletes = new Map((await allAthletes()).map((a) => [a.id, a]));
-  const back = `/classement?${new URLSearchParams({ ...(league ? { ligue: league.code } : {}), ...(season !== now ? { saison: String(season) } : {}), ...(maillot === "arc" || maillot === "bleu" ? { maillot } : {}) })}`;
+  const back = `/classement?${new URLSearchParams({ ligue: league ? league.code : "general", ...(season !== now ? { saison: String(season) } : {}), ...(maillot === "arc" || maillot === "bleu" ? { maillot } : {}) })}`;
   const d = details.get(player.id);
   const raw = preds.get(player.id);
   const showPicks = mine || locked;
@@ -106,14 +106,15 @@ export default async function Fiche({
 
   return (
     <>
-      <Link href={back} className="back-link">‹ Classement {league ? league.name : "Général"}</Link>
+      <Link href={back} className="back-link back-btn">
+        <span aria-hidden>←</span> Retour au classement
+      </Link>
 
       <div className="fiche-head">
         <div className="fh-avatar" aria-hidden>{player.display_name.slice(0, 1).toUpperCase()}</div>
         <div style={{ minWidth: 0 }}>
           <div className="kicker">Fiche joueur · saison {season}</div>
           <h1>{player.display_name}{mine && <span className="fh-me">moi</span>}</h1>
-          <p className="muted small">{league ? `Ligue ${league.name}` : "Classement général"} · {scope.length} joueurs</p>
         </div>
       </div>
 

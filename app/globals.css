@@ -1241,3 +1241,24 @@ body:has(.login-hero) .wordmark .mark.badge { font-size: 1.7rem; }
 .jersey-board .jb-head { align-items: center; }
 .fiche-list .fl-head { margin-bottom: 10px; }
 .scope-select { margin-bottom: 14px; }
+
+/* Résultats : bandeau « dernière révélation » cliquable, en-tête compact */
+a.reveal-status { align-items: center; color: inherit; text-decoration: none; }
+a.reveal-status .rs-dot { margin-top: 0; }
+a.reveal-status small { margin: 0 0 1px; font-size: 0.78rem; }
+a.reveal-status strong { font-size: 1.05rem; }
+a.reveal-status .chev { color: var(--muted); font-size: 1.3rem; }
+
+/* Fiche joueur : bouton retour bien visible */
+.back-btn { display: inline-flex; align-items: center; gap: 8px; margin: 4px 0 16px; padding: 10px 16px 10px 12px;
+  border-radius: 999px; background: var(--surface); color: var(--ink); border: 1px solid var(--stroke-strong);
+  box-shadow: var(--shadow-chunky); font-weight: 800; font-size: 0.95rem; }
+.back-btn span { font-size: 1.1rem; line-height: 1; }
+.back-btn:hover, .back-btn:active { color: var(--ink); transform: translateY(1px); }
+
+/* Départage affiché sous le nom */
+.standings .who-wrap { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.standings .who-wrap .who { flex: none; }
+.standings .found { font-size: 0.72rem; font-weight: 700; color: var(--muted); line-height: 1.2; }
+.theme-blue .standings .found { color: rgba(255,255,255,0.7); }
+a.reveal-status .grow { flex: 1; min-width: 0; }

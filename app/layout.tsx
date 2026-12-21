@@ -110,7 +110,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             <b>3 pts</b> bonne place · <b>1 pt</b> dans le top 10 mal placé
           </span>
           <span>
-            <Link href="/regles">Règles</Link> · <Link href="/palmares">Top Eurosport</Link>
+            <Link href="/regles">Règles</Link> · <Link href="/palmares">Résultats</Link>
           </span>
           <span className="credits">Idée originale et règles du jeu : Thim Baroudel 🏆</span>
         </footer>
