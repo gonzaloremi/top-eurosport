@@ -33,6 +33,8 @@ export function forcedFrozen(season: number): Record<Category, number[]> {
 }
 
 export function deadline(season: number): Date {
+  // 2026 : clôture définitive le 21 décembre à 17h02 (Paris), Eurosport ayant dévoilé un nouvel athlète.
+  if (season === 2026) return new Date(Date.UTC(2026, 11, 21, 16, 2, 0));
   return new Date(Date.UTC(season, 11, 21, 23, 0, 0));
 }
 
