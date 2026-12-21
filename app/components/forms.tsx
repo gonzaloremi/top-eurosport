@@ -217,11 +217,11 @@ export function Top10Form({
     const step = rows.length > 1 ? rows[1].offsetTop - rows[0].offsetTop : 58;
     lastY.current = e.clientY;
     const count = draftOpen[cat] ? rows.length : Math.min(rows.length, 10);
-    // on ne traverse pas une case figée
+    // les cases figées restent en place : on circule entre les autres (ex. brouillon 11 → 9 par-dessus la 10e figée)
     const fz = frozen?.[cat] ?? [];
-    let lo = index, hi = index;
-    while (lo > 0 && !fz[lo - 1]) lo--;
-    while (hi < count - 1 && !fz[hi + 1]) hi++;
+    let lo = 0, hi = count - 1;
+    while (lo < index && fz[lo]) lo++;
+    while (hi > index && fz[hi]) hi--;
     setDrag({ cat, from: index, over: index, startY: e.clientY + window.scrollY, dy: 0, step, count, lo, hi });
     if (navigator.vibrate) navigator.vibrate(12);
     scrollTimer.current = setInterval(() => {
@@ -239,7 +239,8 @@ export function Top10Form({
       if (!d) return d;
       // la tuile reste dans la liste (entre la 1re et la 10e place)
       const dy = Math.max((d.lo - d.from) * d.step - 8, Math.min((d.hi - d.from) * d.step + 8, clientY + window.scrollY - d.startY));
-      const over = Math.max(d.lo, Math.min(d.hi, d.from + Math.round(dy / d.step)));
+      const target = Math.max(d.lo, Math.min(d.hi, d.from + Math.round(dy / d.step)));
+      const over = frozen?.[d.cat][target] ? d.over : target;
       if (over !== d.over && navigator.vibrate) navigator.vibrate(6);
       return { ...d, dy, over };
     });
@@ -258,8 +259,12 @@ export function Top10Form({
     if (from !== over)
       setValues((prev) => {
         const arr = [...prev[cat]];
-        const [item] = arr.splice(from, 1);
-        arr.splice(over, 0, item);
+        // réordonne seulement les cases mobiles, les figées ne bougent pas
+        const movable = arr.map((_, i) => i).filter((i) => !frozen?.[cat][i]);
+        const seq = movable.map((i) => arr[i]);
+        const [item] = seq.splice(movable.indexOf(from), 1);
+        seq.splice(movable.indexOf(over), 0, item);
+        movable.forEach((i, k) => { arr[i] = seq[k]; });
         return { ...prev, [cat]: arr };
       });
     setDrag(null);
@@ -268,8 +273,19 @@ export function Top10Form({
   function shift(cat: "monde" | "france", i: number): React.CSSProperties | undefined {
     if (!drag || drag.cat !== cat) return undefined;
     if (i === drag.from) return { transform: `translateY(${drag.dy}px)`, transition: "none", zIndex: 30 };
-    if (drag.from < drag.over && i > drag.from && i <= drag.over) return { transform: `translateY(${-drag.step}px)` };
-    if (drag.from > drag.over && i >= drag.over && i < drag.from) return { transform: `translateY(${drag.step}px)` };
+    const fz = frozen?.[cat] ?? [];
+    if (fz[i]) return { transform: "translateY(0)" };
+    // chaque case mobile glisse vers la case mobile voisine (en sautant les figées)
+    if (drag.from < drag.over && i > drag.from && i <= drag.over) {
+      let j = i - 1;
+      while (j > drag.from && fz[j]) j--;
+      return { transform: `translateY(${(j - i) * drag.step}px)` };
+    }
+    if (drag.from > drag.over && i >= drag.over && i < drag.from) {
+      let j = i + 1;
+      while (j < drag.from && fz[j]) j++;
+      return { transform: `translateY(${(j - i) * drag.step}px)` };
+    }
     return { transform: "translateY(0)" };
   }
   const cols = [
