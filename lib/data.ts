@@ -1,6 +1,6 @@
 import "server-only";
 import { sql, ensureSchema } from "./db";
-import { CATEGORIES, PRONO_SLOTS, TOP, type Category } from "./season";
+import { CATEGORIES, PRONO_SLOTS, TOP, isLocked, type Category } from "./season";
 import { scoreProgressive, type Standing } from "./scoring";
 import { allAthletes, makeResolver, toLite, type Athlete } from "./athletes";
 import { normalize } from "./search";
@@ -237,4 +237,12 @@ export async function getSuggestions(season: number, max = 12): Promise<Record<C
     out[cat] = out[cat].slice(0, max);
   }
   return out;
+}
+
+/** Classement visible : saison close, ou révélations déjà commencées (les places dévoilées sont figées). */
+export async function standingsVisible(season: number): Promise<boolean> {
+  if (isLocked(season)) return true;
+  await ensureSchema();
+  const [r] = await sql`SELECT count(*)::int n FROM results WHERE season = ${season}`;
+  return r.n > 0;
 }

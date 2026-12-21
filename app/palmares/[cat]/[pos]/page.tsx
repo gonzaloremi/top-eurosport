@@ -2,8 +2,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { sql, ensureSchema } from "@/lib/db";
-import { getResults, revealState } from "@/lib/data";
-import { currentSeason, isLocked, type Category } from "@/lib/season";
+import { getResults, revealState, standingsVisible } from "@/lib/data";
+import { currentSeason, type Category } from "@/lib/season";
 import { flag, shortName } from "@/lib/search";
 import { Pane } from "../../../components/pane";
 
@@ -24,7 +24,7 @@ export default async function PlaceRecap({
   const c = cat === "monde" || cat === "france" ? (cat as Category) : null;
   const pos = Number(rawPos);
   const season = saison ? Number(saison) : currentSeason();
-  if (!c || !Number.isInteger(pos) || pos < 1 || pos > 10 || !isLocked(season)) notFound();
+  if (!c || !Number.isInteger(pos) || pos < 1 || pos > 10 || !(await standingsVisible(season))) notFound();
 
   const results = await getResults(season);
   const off = results[c][pos - 1];

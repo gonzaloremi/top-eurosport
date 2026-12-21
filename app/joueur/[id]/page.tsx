@@ -4,8 +4,8 @@ import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { sql, ensureSchema } from "@/lib/db";
 import { allAthletes } from "@/lib/athletes";
-import { computeStandings, getMembers, getMyLeagues } from "@/lib/data";
-import { currentSeason, isLocked, type Category } from "@/lib/season";
+import { computeStandings, getMembers, getMyLeagues, standingsVisible } from "@/lib/data";
+import { currentSeason, type Category } from "@/lib/season";
 import { flag, shortName } from "@/lib/search";
 import { standingRows } from "../../components/standings";
 import { Jersey } from "../../components/jersey";
@@ -26,7 +26,7 @@ export default async function Fiche({
   const { ligue, saison, maillot } = await searchParams;
   const now = currentSeason();
   const season = Number(saison) && Number(saison) <= now ? Number(saison) : now;
-  const locked = isLocked(season);
+  const locked = await standingsVisible(season);
   const mine = player.id === viewer.id;
 
   // Périmètre : la ligue d'où l'on vient (si j'en fais partie et le joueur aussi), sinon le général

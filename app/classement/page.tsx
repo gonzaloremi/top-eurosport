@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { requireUser } from "@/lib/auth";
 import { sql, ensureSchema } from "@/lib/db";
-import { computeStandings, getMembers, getMyLeagues, hasResults } from "@/lib/data";
-import { currentSeason, isLocked, timeLeft } from "@/lib/season";
+import { computeStandings, getMembers, getMyLeagues, hasResults, standingsVisible } from "@/lib/data";
+import { currentSeason, timeLeft } from "@/lib/season";
 import { standingRows } from "../components/standings";
 import { JerseyTabs, type JerseyKey } from "../components/jersey-tabs";
 import { ScopeSelect } from "../components/scope-select";
@@ -19,7 +19,7 @@ export default async function ClassementGeneral({ searchParams }: { searchParams
   const seasons = [...new Set([now, ...seasonRows.map((r) => r.season as number)])].filter((s) => s <= now).sort((a, b) => b - a);
   const { saison, ligue, maillot } = await searchParams;
   const season = saison && seasons.includes(Number(saison)) ? Number(saison) : now;
-  const locked = isLocked(season);
+  const locked = await standingsVisible(season);
 
   // Périmètre : tous les joueurs, ou une de mes ligues
   const myLeagues = await getMyLeagues(user.id);
