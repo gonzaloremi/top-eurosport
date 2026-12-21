@@ -87,7 +87,7 @@ const parisDay = (d: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: "Euro
 function entries(results: Slots) {
   return CATEGORIES.flatMap((c) =>
     results[c].flatMap((s, i) =>
-      [s, s.also].flatMap((x, k) => (x?.name && x.at ? [{ category: c, position: i + 1, name: x.name, at: x.at, tie: k > 0 || !!s.also }] : []))
+      [s, s.also].flatMap((x, k) => (x?.name && x.at ? [{ category: c, position: i + 1, name: x.name, at: x.at, tie: k > 0 || !!s.also, second: k > 0 }] : []))
     )
   );
 }

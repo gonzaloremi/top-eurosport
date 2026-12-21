@@ -94,7 +94,7 @@ export default async function ClassementGeneral({ searchParams }: { searchParams
           )}
           {reveal.last && (
             <LastReveal reveal={reveal}
-              href={`/classement?${new URLSearchParams({ ligue: league ? league.code : "general", ...seasonQ, maillot: reveal.last.category === "monde" ? "arc" : "bleu" })}`} />
+              href={`/palmares/${reveal.last.category}/${reveal.last.position}?${new URLSearchParams({ ...seasonQ, ...(reveal.last.second ? { ex: "2" } : {}) })}`} />
           )}
           <JerseyTabs
             key={`${league?.code ?? "all"}-${initial}`}

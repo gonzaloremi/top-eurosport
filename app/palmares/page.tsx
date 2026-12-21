@@ -6,7 +6,7 @@ import { getUser } from "@/lib/auth";
 import { getResults, revealState } from "@/lib/data";
 import { currentSeason, isLocked, type Category } from "@/lib/season";
 import { flag, shortName } from "@/lib/search";
-import { FichePicks, HiddenBlock } from "../components/fiche-picks";
+import { FichePicks } from "../components/fiche-picks";
 
 // Drapeaux des athlètes historiques absents du catalogue
 const EXTRA_FLAGS: Record<string, string> = { "Simone Biles": "US" };
@@ -61,18 +61,13 @@ export default async function TopEurosport({ searchParams }: { searchParams: Pro
         </div>
         <ol className="fiche-picks" style={{ marginTop: 10 }}>
           {hidden.length > 0 && (
-            <HiddenBlock from={hidden[0]} to={hidden.at(-1)!}>
-              {hidden.map((pos) => (
-                <li key={pos} className="fp waiting">
-                  <span className={`medal ${pos <= 3 ? `m${pos}` : ""}`}>{pos}</span>
-                  <div className="fp-tile"><span className="fp-lock">🔒</span><span className="fp-name"><small>À dévoiler</small></span></div>
-                </li>
-              ))}
-            </HiddenBlock>
+            <li className="fp-pending">
+              <span className="fpp-range">{hidden.length > 1 ? `${place(hidden[0])} → ${place(hidden.at(-1)!)}` : place(hidden[0])}</span>
+              <span>{hidden.length > 1 ? `${hidden.length} places à dévoiler` : "à dévoiler"}</span>
+            </li>
           )}
           {results[c].flatMap((a0, i) => [a0, a0.also].map((a, k) => {
             if (!a?.name) return null;
-            const tie = !!a0.also;
             const info = a.id ? athletes.get(a.id) : undefined;
             const cc = info?.country.trim() || EXTRA_FLAGS[a.name] || (c === "france" ? "FR" : "");
             const st = a.id ? pickStat.get(`${c}-${a.id}`) : undefined;
@@ -82,14 +77,13 @@ export default async function TopEurosport({ searchParams }: { searchParams: Pro
                 <span className="fp-name">
                   <span className="nm">{info ? shortName(info.display_name, info.last_name) : a.name}</span>
                   <small>
+                    {isNew(i + 1) && <span className="fp-new">Nouveau · </span>}
                     {info?.sport ?? ""}
                     {players > 0 && season === now && !showWho && (
                       <> · {st ? `${st.n} joueur${st.n > 1 ? "s" : ""} l'avai${st.n > 1 ? "ent" : "t"}${st.exact ? ` (${st.exact} pile à la ${place(i + 1)})` : ""}` : "personne ne l'avait"}</>
                     )}
                   </small>
                 </span>
-                {tie && <span className="chip tie">ex-aequo</span>}
-                {isNew(i + 1) && <span className="chip new">nouveau</span>}
                 {showWho && <span className="chev" aria-hidden>›</span>}
               </div>
             );

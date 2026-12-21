@@ -71,7 +71,7 @@ export default async function PlaceRecap({
       <Pane tone={tone} className="recap-hero">
         <div className="rh-top">
           <span className={`rh-place ${pos <= 3 ? `m${pos}` : ""}`}>{place(pos)}</span>
-          <span className="rh-cat">{label(c)}{other && <span className="chip tie">ex-aequo</span>}{isNew && <span className="chip new">nouveau</span>}</span>
+          <span className="rh-cat">{label(c)}{isNew && <span className="chip new">nouveau</span>}</span>
         </div>
         <div className="rh-who">
           <span className="rh-flag">{flag(info?.country.trim() || (c === "france" ? "FR" : "")) || "🏳️"}</span>
