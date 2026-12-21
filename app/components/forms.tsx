@@ -116,6 +116,8 @@ export function Top10Form({
   hidden,
   autoSave,
   suggestions,
+  frozen,
+  banned,
   hint = true,
 }: {
   action: Action;
@@ -131,6 +133,10 @@ export function Top10Form({
   suggestions?: Record<"monde" | "france", number[]>;
   /** Fait pulser la 1re case tant que rien n'est saisi (guidage d'accueil). */
   hint?: boolean;
+  /** Cases figées (places déjà dévoilées) : non modifiables, non déplaçables. */
+  frozen?: Record<"monde" | "france", boolean[]>;
+  /** Athlètes déjà dévoilés : exclus de la recherche. */
+  banned?: Record<"monde" | "france", number[]>;
 }) {
   const [state, formAction] = useActionState(action, undefined);
   const [values, setValues] = useState(initial);
@@ -192,7 +198,7 @@ export function Top10Form({
     return () => window.removeEventListener("beforeunload", warn);
   }, [autoSave]);
   const [catalogue, setCatalogue] = useState(initialCatalogue);
-  type Drag = { cat: "monde" | "france"; from: number; over: number; startY: number; dy: number; step: number; count: number };
+  type Drag = { cat: "monde" | "france"; from: number; over: number; startY: number; dy: number; step: number; count: number; lo: number; hi: number };
   const [drag, setDrag] = useState<Drag | null>(null);
   const [settling, setSettling] = useState(false);
   const listRefs = useRef<Record<string, HTMLOListElement | null>>({});
@@ -203,7 +209,7 @@ export function Top10Form({
   useEffect(() => () => { if (scrollTimer.current) clearInterval(scrollTimer.current); }, []);
 
   function startDrag(e: React.PointerEvent, cat: "monde" | "france", index: number) {
-    if (disabled || drag) return;
+    if (disabled || drag || frozen?.[cat][index]) return;
     if (scrollTimer.current) clearInterval(scrollTimer.current);
     e.preventDefault();
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
@@ -211,7 +217,12 @@ export function Top10Form({
     const step = rows.length > 1 ? rows[1].offsetTop - rows[0].offsetTop : 58;
     lastY.current = e.clientY;
     const count = draftOpen[cat] ? rows.length : Math.min(rows.length, 10);
-    setDrag({ cat, from: index, over: index, startY: e.clientY + window.scrollY, dy: 0, step, count });
+    // on ne traverse pas une case figée
+    const fz = frozen?.[cat] ?? [];
+    let lo = index, hi = index;
+    while (lo > 0 && !fz[lo - 1]) lo--;
+    while (hi < count - 1 && !fz[hi + 1]) hi++;
+    setDrag({ cat, from: index, over: index, startY: e.clientY + window.scrollY, dy: 0, step, count, lo, hi });
     if (navigator.vibrate) navigator.vibrate(12);
     scrollTimer.current = setInterval(() => {
       const y = lastY.current;
@@ -227,9 +238,8 @@ export function Top10Form({
     setDrag((d) => {
       if (!d) return d;
       // la tuile reste dans la liste (entre la 1re et la 10e place)
-      const last = d.count - 1;
-      const dy = Math.max(-d.from * d.step - 8, Math.min((last - d.from) * d.step + 8, clientY + window.scrollY - d.startY));
-      const over = Math.max(0, Math.min(last, d.from + Math.round(dy / d.step)));
+      const dy = Math.max((d.lo - d.from) * d.step - 8, Math.min((d.hi - d.from) * d.step + 8, clientY + window.scrollY - d.startY));
+      const over = Math.max(d.lo, Math.min(d.hi, d.from + Math.round(dy / d.step)));
       if (over !== d.over && navigator.vibrate) navigator.vibrate(6);
       return { ...d, dy, over };
     });
@@ -283,7 +293,7 @@ export function Top10Form({
       <div className="grid2">
         {cols.map((c) => {
           const filled = values[c.key].slice(0, 10).filter((v) => v.name).length;
-          const taken = new Set(values[c.key].map((v) => v.id).filter((x): x is number => !!x));
+          const taken = new Set([...values[c.key].map((v) => v.id).filter((x): x is number => !!x), ...(banned?.[c.key] ?? [])]);
           return (
             <section key={c.key} className={`game ${c.theme} open-overflow`}>
               {c.jersey === "rainbow" && <div className="rainbow-band" />}
@@ -302,9 +312,11 @@ export function Top10Form({
                   className={`pick-list ${drag?.cat === c.key ? "is-dragging" : ""} ${settling ? "settling" : ""}`}
                   ref={(el) => { listRefs.current[c.key] = el; }}
                 >
-                  {values[c.key].map((v, i) => (
+                  {values[c.key].map((v, i) => {
+                    const isFrozen = !!frozen?.[c.key][i];
+                    return (
                     <li
-                      className={`pick ${i >= 10 ? "reserve" : ""} ${i === 10 ? "reserve-first" : ""} ${i >= 10 && !draftOpen[c.key] ? "draft-hidden" : ""}`}
+                      className={`pick ${isFrozen ? "frozen" : ""} ${i >= 10 ? "reserve" : ""} ${i === 10 ? "reserve-first" : ""} ${i >= 10 && !draftOpen[c.key] ? "draft-hidden" : ""}`}
                       key={i}
                     >
                       <span
@@ -317,7 +329,10 @@ export function Top10Form({
                         className={`tile ${drag?.cat === c.key && drag.from === i ? "lifted" : ""}`}
                         style={shift(c.key, i)}
                       >
-                        {!disabled && (
+                        {isFrozen && !disabled && (
+                          <span className="frozen-lock" title="Place déjà dévoilée par Eurosport : figée" aria-label="Figé">🔒</span>
+                        )}
+                        {!disabled && !isFrozen && (
                           <span
                             className="grip"
                             role="button"
@@ -340,8 +355,8 @@ export function Top10Form({
                           franceOnly={c.key === "france"}
                           suggestions={suggestions?.[c.key]}
                           takenIds={v.id ? new Set([...taken].filter((x) => x !== v.id)) : taken}
-                          disabled={disabled}
-                          placeholder={i === 0 ? "Tape un nom…" : i >= 10 ? "Brouillon" : `${i + 1}e`}
+                          disabled={disabled || isFrozen}
+                          placeholder={isFrozen ? "Figé" : i === 0 ? "Tape un nom…" : i >= 10 ? "Brouillon" : `${i + 1}e`}
                           label={i >= 10 ? `${c.title} · brouillon (ne compte pas)` : `${c.title} · ${i + 1}${i === 0 ? "re" : "e"} place`}
                           onPropose={proposeAndRemember}
                           onChange={(nv) =>
@@ -354,7 +369,8 @@ export function Top10Form({
                         />
                       </div>
                     </li>
-                  ))}
+                    );
+                  })}
                 </ol>
                 {values[c.key].length > 10 && !disabled && (
                   <button

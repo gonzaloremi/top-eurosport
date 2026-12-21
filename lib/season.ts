@@ -27,8 +27,6 @@ export function currentSeason(now_ = now()): number {
 
 /** Date limite : 21 décembre 23:59, heure de Paris (UTC+1 en hiver) — avant le début du compte à rebours Eurosport. */
 export function deadline(season: number): Date {
-  // 2026 : clôture avancée au 21 décembre 7h35 (Paris), Eurosport ayant dévoilé un premier athlète plus tôt que prévu.
-  if (season === 2026) return new Date(Date.UTC(2026, 11, 21, 6, 35, 0));
   return new Date(Date.UTC(season, 11, 21, 23, 0, 0));
 }
 

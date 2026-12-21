@@ -1,5 +1,6 @@
 import { requireUser } from "@/lib/auth";
-import { getCatalogLite, getLeague, getOnboarding, getPredictions, getSuggestions, emptySlots } from "@/lib/data";
+import { frozenSlots, revealedIn } from "@/lib/freeze";
+import { getResults, getCatalogLite, getLeague, getOnboarding, getPredictions, getSuggestions, emptySlots } from "@/lib/data";
 import { PRONO_SLOTS, currentSeason, isLocked, timeLeft } from "@/lib/season";
 import { proposeAthlete, savePredictions } from "../actions";
 import { Top10Form } from "../components/forms";
@@ -9,12 +10,23 @@ export default async function Pronos({ searchParams }: { searchParams: Promise<{
   const user = await requireUser();
   const season = currentSeason();
   const locked = isLocked(season);
-  const [preds, catalogue, suggestions] = await Promise.all([
+  const [preds, catalogue, suggestions, official] = await Promise.all([
     getPredictions([user.id], season),
     getCatalogLite(user),
     locked ? undefined : getSuggestions(season),
+    getResults(season),
   ]);
   const mine = preds.get(user.id) ?? emptySlots(PRONO_SLOTS);
+  // Réouverture : places déjà dévoilées par Eurosport figées, athlètes dévoilés exclus de la recherche.
+  const frozen = { monde: frozenSlots(mine.monde, official.monde), france: frozenSlots(mine.france, official.france) };
+  const banned = {
+    monde: revealedIn(official.monde).map((o) => o.id).filter((x): x is number => !!x),
+    france: revealedIn(official.france).map((o) => o.id).filter((x): x is number => !!x),
+  };
+  const anyFrozen = !locked && (banned.monde.length > 0 || banned.france.length > 0 || frozen.monde.some(Boolean) || frozen.france.some(Boolean));
+  const revealedPlaces = (["monde", "france"] as const).flatMap((c) =>
+    official[c].map((o, i) => (o.name ? `${i + 1}e ${c === "monde" ? "Monde" : "France"}` : "")).filter(Boolean)
+  );
   const { bienvenue } = await searchParams;
   const welcomeAll = bienvenue === "tous";
   const welcome = typeof bienvenue === "string" && !welcomeAll ? await getLeague(bienvenue) : null;
@@ -44,8 +56,17 @@ export default async function Pronos({ searchParams }: { searchParams: Promise<{
             {locked ? <span className="chip lock">🔒 Fermé</span> : <span className="chip wait">⏱ encore {timeLeft(season)}</span>}
           </div>
           <p className="muted" style={{ margin: "-4px 2px 18px" }}>
-            {locked ? "Fermé. Voici tes pronos." : "Sélectionne tes pronos avant le 21 décembre."}
+            {locked ? "Fermé. Voici tes pronos." : anyFrozen ? "Derniers changements jusqu'à ce soir 23h59." : "Sélectionne tes pronos avant le 21 décembre."}
           </p>
+          {anyFrozen && (
+            <div className="freeze-note">
+              <span aria-hidden>🔒</span>
+              <span>
+                <strong>{revealedPlaces.join(" · ")} déjà dévoilée{revealedPlaces.length > 1 ? "s" : ""} par Eurosport</strong>
+                <span className="muted small"> · ces cases sont figées, tout le reste est modifiable jusqu&apos;à 23h59.</span>
+              </span>
+            </div>
+          )}
           <Onboarding userId={user.id} compact />
         </>
       )}
@@ -59,6 +80,8 @@ export default async function Pronos({ searchParams }: { searchParams: Promise<{
         submitLabel="Enregistrer mes pronos"
         autoSave
         suggestions={suggestions}
+        frozen={anyFrozen ? frozen : undefined}
+        banned={anyFrozen ? banned : undefined}
         hint={!(await getOnboarding(user.id, season)).closed}
       />
     </>

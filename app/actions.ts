@@ -13,6 +13,8 @@ import { cleanPseudo, isValidPseudo } from "@/lib/pseudo";
 import { cleanEmail, hashToken, isValidEmail, newToken, sendMail } from "@/lib/email";
 import { cookies, headers } from "next/headers";
 import { SRC_COOKIE, VISITOR_COOKIE, cleanSource, slugify } from "@/lib/campaign";
+import { getPredictions, getResults, emptySlots } from "@/lib/data";
+import { frozenSlots, revealedIn, sameAthlete } from "@/lib/freeze";
 
 export type FormState = { error?: string; ok?: string } | undefined;
 
@@ -189,6 +191,23 @@ export async function savePredictions(_: FormState, fd: FormData): Promise<FormS
   if (isLocked(season)) return { error: "Trop tard ! Les pronostics sont fermés depuis le 21 décembre." };
   const lists = await readBoth(fd, PRONO_SLOTS);
   if (typeof lists === "string") return { error: lists };
+  // Places déjà dévoilées par Eurosport : figées (on garde l'ancien choix), athlètes dévoilés non ajoutables.
+  const [official, before] = await Promise.all([getResults(season), getPredictions([user.id], season)]);
+  const mine = before.get(user.id) ?? emptySlots(PRONO_SLOTS);
+  for (const c of CATEGORIES) {
+    const revealed = revealedIn(official[c]);
+    if (!revealed.length) continue;
+    const frozen = frozenSlots(mine[c], official[c], TOP);
+    for (let i = 0; i < PRONO_SLOTS; i++) {
+      if (frozen[i]) lists[c][i] = { id: mine[c][i].id, name: mine[c][i].name };
+      else {
+        const hit = revealed.find((r) => sameAthlete(r, lists[c][i]));
+        if (hit) return { error: `${hit.name} a déjà été dévoilé·e par Eurosport : impossible de l'ajouter maintenant.` };
+      }
+    }
+    const dup = checkDuplicates(lists[c], c === "monde" ? "Top Monde" : "Top France");
+    if (dup) return { error: dup };
+  }
   await sql.begin(async (tx) => {
     // sérialise deux enregistrements simultanés du même joueur (2 onglets / 2 appareils)
     await tx`SELECT 1 FROM users WHERE id = ${user.id} FOR UPDATE`;
