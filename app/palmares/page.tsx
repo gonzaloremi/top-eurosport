@@ -2,6 +2,7 @@ import Link from "next/link";
 import { LastReveal } from "../components/reveal-board";
 import { Pane } from "../components/pane";
 import { sql, ensureSchema } from "@/lib/db";
+import { getUser } from "@/lib/auth";
 import { getResults, revealState } from "@/lib/data";
 import { currentSeason, isLocked, type Category } from "@/lib/season";
 import { flag, shortName } from "@/lib/search";
@@ -36,6 +37,61 @@ export default async function TopEurosport({ searchParams }: { searchParams: Pro
         GROUP BY p.category, p.athlete_id`
     : [];
   const pickStat = new Map(picked.map((p) => [`${p.category}-${p.athlete_id}`, p]));
+
+  // « Qui a mis quoi » (joueurs connectés, saison close) : pronos de chacun aux places déjà dévoilées,
+  // et qui avait l'athlète dévoilé ailleurs dans son top 10.
+  const viewer = await getUser();
+  const showWho = !!viewer && !!season && isLocked(season) && !!results;
+  const preds = showWho
+    ? await sql<{ category: Category; position: number; athlete: string; athlete_id: number | null; name: string }[]>`
+        SELECT p.category, p.position, p.athlete, p.athlete_id, u.display_name AS name
+        FROM predictions p JOIN users u ON u.id = p.user_id
+        WHERE p.season = ${season} AND p.position <= 10 AND p.athlete <> ''
+        ORDER BY u.display_name`
+    : [];
+  const who = (c: Category, pos: number) => {
+    const off = results![c][pos - 1];
+    const same = (p: (typeof preds)[number]) => (off.id && p.athlete_id ? p.athlete_id === off.id : p.athlete === off.name);
+    const had = preds.filter((p) => p.category === c && same(p)).sort((a, b) => (a.position === pos ? -1 : 0) - (b.position === pos ? -1 : 0) || a.position - b.position);
+    const atPlace = new Map<string, { label: string; names: string[]; good: boolean }>();
+    for (const p of preds.filter((p) => p.category === c && p.position === pos)) {
+      const info = p.athlete_id ? athletes.get(p.athlete_id) : undefined;
+      const k = p.athlete_id ? `#${p.athlete_id}` : p.athlete;
+      const g = atPlace.get(k) ?? { label: info ? shortName(info.display_name, info.last_name) : p.athlete, names: [], good: same(p) };
+      g.names.push(p.name);
+      atPlace.set(k, g);
+    }
+    const groups = [...atPlace.values()].sort((a, b) => Number(b.good) - Number(a.good) || b.names.length - a.names.length);
+    return (
+      <div className="who-panel">
+        <div className="wp-block">
+          <div className="wp-title">L&apos;avaient dans leur top 10</div>
+          {had.length ? (
+            <div className="wp-chips">
+              {had.map((p) => (
+                <span key={p.name} className={`wp-chip ${p.position === pos ? "good" : ""}`}>
+                  {p.name} <b>{place(p.position)}</b> <em>{p.position === pos ? "+3" : "+1"}</em>
+                </span>
+              ))}
+            </div>
+          ) : <p className="wp-none">Personne</p>}
+        </div>
+        <div className="wp-block">
+          <div className="wp-title">Qui a mis quoi à la {place(pos)} place</div>
+          {groups.length ? (
+            <ul className="wp-groups">
+              {groups.map((g) => (
+                <li key={g.label} className={g.good ? "good" : ""}>
+                  <span className="wp-ath">{g.good ? "✓ " : ""}{g.label}</span>
+                  <span className="wp-names">{g.names.join(", ")}</span>
+                </li>
+              ))}
+            </ul>
+          ) : <p className="wp-none">Personne n&apos;avait rempli cette place</p>}
+        </div>
+      </div>
+    );
+  };
   const inProgress = reveal && !reveal.complete;
 
   const list = (c: Category) => {
@@ -65,22 +121,32 @@ export default async function TopEurosport({ searchParams }: { searchParams: Pro
             const info = a.id ? athletes.get(a.id) : undefined;
             const cc = info?.country.trim() || EXTRA_FLAGS[a.name] || (c === "france" ? "FR" : "");
             const st = a.id ? pickStat.get(`${c}-${a.id}`) : undefined;
+            const tile = (
+              <div className="fp-tile">
+                <span className="flag">{cc ? flag(cc) : "🏳️"}</span>
+                <span className="fp-name">
+                  <span className="nm">{info ? shortName(info.display_name, info.last_name) : a.name}</span>
+                  <small>
+                    {info?.sport ?? ""}
+                    {players > 0 && season === now && !showWho && (
+                      <> · {st ? `${st.n} joueur${st.n > 1 ? "s" : ""} l'avai${st.n > 1 ? "ent" : "t"}${st.exact ? ` (${st.exact} pile à la ${place(i + 1)})` : ""}` : "personne ne l'avait"}</>
+                    )}
+                  </small>
+                </span>
+                {isNew(i + 1) && <span className="chip new">nouveau</span>}
+                {showWho && <span className="chev" aria-hidden>›</span>}
+              </div>
+            );
             return (
-              <li key={i} className={`fp ${isNew(i + 1) ? "fresh" : ""}`}>
+              <li key={i} className={`fp ${isNew(i + 1) ? "fresh" : ""} ${showWho ? "has-who" : ""}`}>
                 <span className={`medal ${i < 3 ? `m${i + 1}` : ""}`}>{i + 1}</span>
-                <div className="fp-tile">
-                  <span className="flag">{cc ? flag(cc) : "🏳️"}</span>
-                  <span className="fp-name">
-                    <span className="nm">{info ? shortName(info.display_name, info.last_name) : a.name}</span>
-                    <small>
-                      {info?.sport ?? ""}
-                      {players > 0 && season === now && (
-                        <> · {st ? `${st.n} joueur${st.n > 1 ? "s" : ""} l'avai${st.n > 1 ? "ent" : "t"}${st.exact ? ` (${st.exact} pile à la ${place(i + 1)})` : ""}` : "personne ne l'avait"}</>
-                      )}
-                    </small>
-                  </span>
-                  {isNew(i + 1) && <span className="chip new">nouveau</span>}
-                </div>
+                {showWho ? (
+                  // touche une place dévoilée : qui l'avait, et qui a mis quoi à cette place
+                  <details className="fp-who">
+                    <summary>{tile}</summary>
+                    {who(c, i + 1)}
+                  </details>
+                ) : tile}
               </li>
             );
           })}

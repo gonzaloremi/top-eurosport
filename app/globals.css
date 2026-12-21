@@ -1262,3 +1262,40 @@ a.reveal-status .chev { color: var(--muted); font-size: 1.3rem; }
 .standings .found { font-size: 0.72rem; font-weight: 700; color: var(--muted); line-height: 1.2; }
 .theme-blue .standings .found { color: rgba(255,255,255,0.7); }
 a.reveal-status .grow { flex: 1; min-width: 0; }
+
+/* Classement façon tableau sportif : colonnes « Trouvés » (départage) et « Pts » */
+.standings .found-col { flex: none; width: 52px; text-align: center; font-family: var(--display); font-size: 1.15rem; opacity: 0.6; font-variant-numeric: tabular-nums; }
+.standings .score { flex: none; min-width: 40px; text-align: right; }
+.st-head { display: flex; align-items: flex-end; gap: 10px; margin-top: 12px; padding: 0 0 4px; font-size: 0.62rem; font-weight: 900;
+  letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); border-bottom: 1.5px solid var(--stroke); }
+.st-head .grow { flex: 1; }
+.st-head .found-col { flex: none; width: 52px; text-align: center; }
+.st-head .score { flex: none; min-width: 40px; text-align: right; }
+.st-head.tap::after { content: ""; flex: none; width: 10px; }
+.theme-blue .st-head { color: rgba(255,255,255,0.75); border-bottom-color: rgba(255,255,255,0.25); }
+
+/* Résultats : toucher une place dévoilée → qui l'avait, qui a mis quoi */
+.fp.has-who { align-items: flex-start; }
+.fp.has-who .medal { margin-top: 8px; }
+.fp-who { flex: 1; min-width: 0; }
+.fp-who > summary { list-style: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.fp-who > summary::-webkit-details-marker { display: none; }
+.fp-who .chev { margin-left: auto; flex: none; font-weight: 900; font-size: 1.2rem; opacity: 0.45; transition: transform .2s; }
+.fp-who[open] .chev { transform: rotate(90deg); }
+.who-panel { margin: 6px 0 4px; padding: 10px 12px; border-radius: 12px; background: rgba(0,0,0,0.04); display: grid; gap: 10px; font-size: 0.85rem; }
+.theme-blue .who-panel { background: rgba(255,255,255,0.1); }
+.wp-title { font-size: 0.66rem; font-weight: 900; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.7; margin-bottom: 5px; }
+.wp-chips { display: flex; flex-wrap: wrap; gap: 5px; }
+.wp-chip { padding: 3px 8px; border-radius: 99px; font-weight: 700; background: rgba(0,0,0,0.06); white-space: nowrap; }
+.theme-blue .wp-chip { background: rgba(255,255,255,0.14); }
+.wp-chip b { font-weight: 800; opacity: 0.7; }
+.wp-chip em { font-style: normal; font-weight: 900; color: #e08a00; }
+.wp-chip.good { background: #1f9d55; color: #fff; }
+.wp-chip.good em, .wp-chip.good b { color: #fff; opacity: 1; }
+.wp-groups { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.wp-groups li { display: flex; gap: 8px; align-items: baseline; }
+.wp-ath { flex: none; font-weight: 800; max-width: 48%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wp-groups li.good .wp-ath { color: #1f9d55; }
+.theme-blue .wp-groups li.good .wp-ath { color: #7dffb0; }
+.wp-names { opacity: 0.75; min-width: 0; }
+.wp-none { margin: 0; opacity: 0.6; font-style: italic; }

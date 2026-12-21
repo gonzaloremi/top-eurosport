@@ -21,14 +21,9 @@ export function ExpandableStandings({
     const content = (
       <>
         <span className={`medal ${published && r.rank <= 3 ? `m${r.rank}` : ""}`}>{published ? r.rank : "–"}</span>
-        <span className="who-wrap">
-          <span className="who">
-            {published && r.rank === 1 && <span aria-hidden>👑 </span>}
-            {r.name}
-          </span>
-          {published && r.found !== undefined && (
-            <small className="found">{r.found} athlète{r.found > 1 ? "s" : ""} dans le top 10</small>
-          )}
+        <span className="who">
+          {published && r.rank === 1 && <span aria-hidden>👑 </span>}
+          {r.name}
         </span>
         {published && r.move !== undefined && (
           <span className={`move ${r.move > 0 ? "up" : r.move < 0 ? "down" : "same"}`}
@@ -36,12 +31,10 @@ export function ExpandableStandings({
             {r.move > 0 ? `▲${r.move}` : r.move < 0 ? `▼${-r.move}` : "="}
           </span>
         )}
-        {published && (
-          <span className="score">
-            {r.pts}
-            <small>{r.pts > 1 ? "pts" : "pt"}</small>
-          </span>
+        {published && r.found !== undefined && (
+          <span className="found-col" title={`${r.found} athlète${r.found > 1 ? "s" : ""} trouvé${r.found > 1 ? "s" : ""} dans le top 10 (départage)`}>{r.found}</span>
         )}
+        {published && <span className="score">{r.pts}</span>}
         {linkQuery !== undefined && <span className="chev" aria-hidden>›</span>}
       </>
     );
@@ -57,7 +50,14 @@ export function ExpandableStandings({
   };
   return (
     <>
-      <ol className="standings" style={{ marginTop: 10 }}>
+      {published && (
+        <div className={`st-head ${linkQuery !== undefined ? "tap" : ""}`} aria-hidden>
+          <span className="grow" />
+          {rows.some((r) => r.found !== undefined) && <span className="found-col">Trouvés</span>}
+          <span className="score">Pts</span>
+        </div>
+      )}
+      <ol className="standings" style={{ marginTop: published ? 2 : 10 }}>
         {shown.map(line)}
         {me && (
           <>
