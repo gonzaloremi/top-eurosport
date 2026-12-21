@@ -3,7 +3,7 @@ import { LastReveal } from "../components/reveal-board";
 import { Pane } from "../components/pane";
 import { sql, ensureSchema } from "@/lib/db";
 import { getUser } from "@/lib/auth";
-import { getResults, revealState, standingsVisible } from "@/lib/data";
+import { getResults, revealState } from "@/lib/data";
 import { currentSeason, isLocked, type Category } from "@/lib/season";
 import { flag, shortName } from "@/lib/search";
 import { FichePicks, HiddenBlock } from "../components/fiche-picks";
@@ -27,9 +27,8 @@ export default async function TopEurosport({ searchParams }: { searchParams: Pro
       SELECT id, country, sport, display_name, last_name FROM athletes`).map((a) => [a.id, a])
   );
   // combien de joueurs avaient chaque athlète dévoilé dans leur top 10 (et à la bonne place)
-  const visible = !!season && (await standingsVisible(season));
-  const players = visible ? (await sql`SELECT count(DISTINCT user_id)::int n FROM predictions WHERE season = ${season} AND position <= 10`)[0].n : 0;
-  const picked = visible
+  const players = season && isLocked(season) ? (await sql`SELECT count(DISTINCT user_id)::int n FROM predictions WHERE season = ${season} AND position <= 10`)[0].n : 0;
+  const picked = season && isLocked(season)
     ? await sql<{ category: Category; athlete_id: number; n: number; exact: number }[]>`
         SELECT p.category, p.athlete_id, count(DISTINCT p.user_id)::int n,
                count(DISTINCT p.user_id) FILTER (WHERE r.position = p.position)::int exact
@@ -41,7 +40,7 @@ export default async function TopEurosport({ searchParams }: { searchParams: Pro
 
   // joueurs connectés, saison close : chaque place dévoilée ouvre son récap
   const viewer = await getUser();
-  const showWho = !!viewer && visible && !!results;
+  const showWho = !!viewer && !!season && isLocked(season) && !!results;
   const inProgress = reveal && !reveal.complete;
 
   const list = (c: Category) => {

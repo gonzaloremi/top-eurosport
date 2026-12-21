@@ -3,7 +3,7 @@ import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { sql } from "@/lib/db";
-import { computeStandings, getLeague, getMembers, getOnboarding, hasResults, onboardingNext, standingsVisible } from "@/lib/data";
+import { computeStandings, getLeague, getMembers, getOnboarding, hasResults, onboardingNext } from "@/lib/data";
 import { isMobileRequest } from "@/lib/device";
 import { currentSeason, isLocked, timeLeft } from "@/lib/season";
 import { rankBy, type Standing } from "@/lib/scoring";
@@ -44,7 +44,7 @@ export default async function LeaguePage({
     .sort((a, b) => b - a);
   const { saison } = await searchParams;
   const season = saison && seasons.includes(Number(saison)) ? Number(saison) : now;
-  const locked = await standingsVisible(season);
+  const locked = isLocked(season);
 
   const { standings, details, results, preds, reveal } = await computeStandings(members, season, user.id);
   // nombre d'athlètes choisis dans les deux tops (hors brouillon)
