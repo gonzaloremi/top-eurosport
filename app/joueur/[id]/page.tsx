@@ -9,7 +9,7 @@ import { currentSeason, isLocked, type Category } from "@/lib/season";
 import { flag, shortName } from "@/lib/search";
 import { standingRows } from "../../components/standings";
 import { Jersey } from "../../components/jersey";
-import { FichePicks, HiddenBlock } from "../../components/fiche-picks";
+import { FichePicks } from "../../components/fiche-picks";
 
 const place = (n: number) => (n === 1 ? "1er" : `${n}e`);
 
@@ -54,10 +54,6 @@ export default async function Fiche({
   const list = (c: Category) => {
     if (!d || !raw) return <p className="muted fiche-empty">Pas de prono pour ce top.</p>;
     const lines = d[c].details;
-    // places pas encore dévoilées (dont celles qui ont déjà rapporté leur point, « early »)
-    const hidden = lines.filter((l) => l.hidden || l.early);
-    const shown = lines.filter((l) => !l.hidden && !l.early);
-    const hiddenFirst = hidden.length > 0 && hidden[0].position < (shown[0]?.position ?? 11);
     const row = (g: (typeof lines)[number]) => {
       const slot = raw[c][g.position - 1];
       const a = slot?.id ? athletes.get(slot.id) : undefined;
@@ -84,11 +80,6 @@ export default async function Fiche({
         </li>
       );
     };
-    const block = (
-      <HiddenBlock key="hidden" from={hidden[0]?.position ?? 1} to={hidden.at(-1)?.position ?? 1}>
-        {hidden.map(row)}
-      </HiddenBlock>
-    );
     return (
       <Pane tone={c === "monde" ? "arc" : "bleu"} className="fiche-list">
         <div className="fl-head">
@@ -96,9 +87,8 @@ export default async function Fiche({
           {published && <span className="fl-pts">{d[c].total}<small> pt{d[c].total > 1 ? "s" : ""}</small></span>}
         </div>
         <ol className="fiche-picks">
-          {hiddenFirst && hidden.length > 0 && block}
-          {shown.map(row)}
-          {!hiddenFirst && hidden.length > 0 && block}
+          {/* toujours dans l'ordre 1 → 10 : les pronos pas encore dévoilés restent sous cadenas à leur place */}
+          {lines.map(row)}
         </ol>
       </Pane>
     );
