@@ -1343,3 +1343,9 @@ a.reveal-status .grow { flex: 1; min-width: 0; }
 .theme-blue .fp-pending .fpp-range { color: #fff; }
 .fp-new { color: #b7791f; font-weight: 800; }
 .theme-blue .fp-new { color: #ffcd2e; }
+
+/* Ma ligne dans les classements : légèrement surlignée (plus de badge « moi ») */
+.standings li.me .who::after { content: none; }
+.standings li.me { background: rgba(255, 205, 46, 0.18); border-radius: 12px; margin: 0 -8px; padding-left: 8px; padding-right: 8px; border-bottom-color: transparent; }
+.standings li.me.tap { padding-left: 8px; padding-right: 8px; }
+.game.theme-night .standings li.me, .game.theme-blue .standings li.me { background: rgba(255, 255, 255, 0.12); }
