@@ -8,7 +8,8 @@ import { JerseyTabs, type JerseyKey } from "../components/jersey-tabs";
 import { ScopeSelect } from "../components/scope-select";
 import { InfoTip } from "../components/info-tip";
 import { JerseyHelp, JerseysHelp } from "../components/jersey-help";
-import { LastReveal } from "../components/reveal-board";
+import { CrowdBanner, LastReveal } from "../components/reveal-board";
+import { crowdTop } from "@/lib/crowd";
 
 /** Classement général : tous les joueurs, toutes ligues confondues. */
 export default async function ClassementGeneral({ searchParams }: { searchParams: Promise<{ saison?: string; ligue?: string; maillot?: string }> }) {
@@ -37,6 +38,7 @@ export default async function ClassementGeneral({ searchParams }: { searchParams
     return p && p.monde.slice(0, 10).filter((x) => x.name).length + p.france.slice(0, 10).filter((x) => x.name).length === 20;
   }).length;
   const published = hasResults(results);
+  const crowd = locked && season === now ? await crowdTop(season) : null;
 
   const initial: JerseyKey = maillot === "arc" || maillot === "bleu" ? maillot : "jaune";
   const seasonQ: Record<string, string> = season !== now ? { saison: String(season) } : {};
@@ -96,6 +98,7 @@ export default async function ClassementGeneral({ searchParams }: { searchParams
             <LastReveal reveal={reveal}
               href={`/palmares/${reveal.last.category}/${reveal.last.position}?${new URLSearchParams({ ...seasonQ, ...(reveal.last.second ? { ex: "2" } : {}) })}`} />
           )}
+          {crowd && <CrowdBanner monde={crowd.top.monde[0]?.name} france={crowd.top.france[0]?.name} />}
           <JerseyTabs
             key={`${league?.code ?? "all"}-${initial}`}
             initial={initial}

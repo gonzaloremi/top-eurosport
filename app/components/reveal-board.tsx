@@ -62,3 +62,18 @@ export function LastReveal({ reveal, href }: { reveal: Reveal; href: string }) {
     </Link>
   );
 }
+
+/** Annonce du top 10 des joueurs (pronos additionnés), au format « Dernière révélation ». */
+export function CrowdBanner({ monde, france }: { monde?: string; france?: string }) {
+  if (!monde && !france) return null;
+  return (
+    <Link href="/top-joueurs" className="reveal-status crowd-banner">
+      <span className="rs-dot" aria-hidden />
+      <span className="grow">
+        <small>Nouveau · Le top 10 des joueurs est dévoilé</small>
+        <strong>🏆 {[monde, france].filter(Boolean).join(" · ")}</strong>
+      </span>
+      <span className="chev" aria-hidden>›</span>
+    </Link>
+  );
+}

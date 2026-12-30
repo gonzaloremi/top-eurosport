@@ -1366,3 +1366,9 @@ a.reveal-status .grow { flex: 1; min-width: 0; }
 .crowd-wait { font-weight: 700; opacity: 0.4; font-style: italic; }
 .crowd-list li.crowd-hid .score { opacity: 0.3; }
 @media (prefers-reduced-motion: reduce) { .crowd-list li.crowd-in { animation: none; } }
+
+/* Top 10 des joueurs (public) */
+.crowd-pts { flex: none; font-family: var(--display); font-size: 1.4rem; line-height: 1; text-align: right; margin-left: 8px; }
+.crowd-pts small { display: block; font-family: inherit; font-size: 0.6rem; font-weight: 800; opacity: 0.6; text-transform: uppercase; }
+.crowd-verdict { margin: 14px 0 0; font-size: 0.9rem; font-weight: 600; opacity: 0.85; }
+.crowd-banner .rs-dot { background: var(--yellow); }

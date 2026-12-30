@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { LastReveal } from "../components/reveal-board";
+import { CrowdBanner, LastReveal } from "../components/reveal-board";
+import { crowdTop } from "@/lib/crowd";
 import { Pane } from "../components/pane";
 import { sql, ensureSchema } from "@/lib/db";
 import { getUser } from "@/lib/auth";
@@ -48,6 +49,8 @@ export default async function TopEurosport({ searchParams }: { searchParams: Pro
   const viewer = await getUser();
   const showWho = !!viewer && !!season && isLocked(season) && !!results;
   const inProgress = reveal && !reveal.complete;
+  // top 10 des joueurs (pronos additionnés), annoncé une fois la saison close
+  const crowd = viewer && season === now && isLocked(now) ? await crowdTop(now) : null;
 
   const list = (c: Category) => {
     if (!results || !reveal) return null;
@@ -127,6 +130,7 @@ export default async function TopEurosport({ searchParams }: { searchParams: Pro
           href={`/palmares?${new URLSearchParams({ ...(season !== now ? { saison: String(season) } : {}), top: reveal.last.category })}`} />
       )}
 
+      {crowd && <CrowdBanner monde={crowd.top.monde[0]?.name} france={crowd.top.france[0]?.name} />}
       {results && <FichePicks key={top ?? ""} initial={(top === "france" || top === "monde" ? top : inProgress && reveal?.last ? reveal.last.category : "monde") as "monde" | "france"} monde={list("monde")} france={list("france")} />}
     </>
   );

@@ -21,7 +21,7 @@ export default async function TopJoueurs({ searchParams }: { searchParams: Promi
       </div>
       <p className="muted" style={{ margin: "-4px 2px 18px" }}>
         Tous les pronos additionnés : un athlète mis 1er vaut 10 points, 2e 9 points… 10e 1 point. La réserve ne compte pas.
-        À égalité, le plus souvent cité passe devant. Visible uniquement par les admins.
+        À égalité, le plus souvent cité passe devant. Mode présentation ; la page publique est sur <Link href="/top-joueurs">/top-joueurs</Link>.
       </p>
       <CrowdReveal top={top} players={players} />
     </>

@@ -2,12 +2,15 @@ import { sql, ensureSchema } from "@/lib/db";
 import type { Category } from "@/lib/season";
 
 /** Top 10 « des joueurs » : pronos additionnés, 1er = 10 pts … 10e = 1 pt (la réserve 11-15 ne compte pas). */
-export type CrowdRow = { name: string; sport: string; country: string; pts: number; voters: number; firsts: number };
+export type CrowdRow = { id: number | null; key: string; name: string; sport: string; country: string; pts: number; voters: number; firsts: number };
+export type CrowdTop = { players: Record<Category, number>; top: Record<Category, CrowdRow[]> };
 
-export async function crowdTop(season: number): Promise<{ players: Record<Category, number>; top: Record<Category, CrowdRow[]> }> {
+export const crowdPoints = (position: number) => 11 - position;
+
+export async function crowdTop(season: number): Promise<CrowdTop> {
   await ensureSchema();
-  const rows = await sql<{ category: Category; name: string; sport: string | null; country: string | null; pts: number; voters: number; firsts: number }[]>`
-    SELECT p.category,
+  const rows = await sql<{ category: Category; id: number | null; key: string; name: string; sport: string | null; country: string | null; pts: number; voters: number; firsts: number }[]>`
+    SELECT p.category, min(p.athlete_id) AS id, coalesce(p.athlete_id::text, lower(trim(p.athlete))) AS key,
            coalesce(min(a.display_name), min(p.athlete)) AS name, min(a.sport) AS sport, min(trim(a.country)) AS country,
            sum(11 - p.position)::int AS pts, count(DISTINCT p.user_id)::int AS voters,
            count(DISTINCT p.user_id) FILTER (WHERE p.position = 1)::int AS firsts
