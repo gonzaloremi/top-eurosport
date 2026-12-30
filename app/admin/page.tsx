@@ -57,7 +57,10 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
           <div className="kicker">Espace admin</div>
           <h1>Revue & résultats</h1>
         </div>
-        <Link href="/admin/catalogue" className="pill">📚 Catalogue ({athletes.length})</Link>
+        <div className="row" style={{ gap: 6, flexWrap: "wrap", justifyContent: "flex-end" }}>
+          <Link href="/admin/top-joueurs" className="pill">🏆 Top 10 des joueurs</Link>
+          <Link href="/admin/catalogue" className="pill">📚 Catalogue ({athletes.length})</Link>
+        </div>
       </div>
 
       <ActivitySection list={actifs === "jour" || actifs === "semaine" ? actifs : undefined} />

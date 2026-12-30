@@ -1349,3 +1349,20 @@ a.reveal-status .grow { flex: 1; min-width: 0; }
 .standings li.me { background: rgba(255, 205, 46, 0.18); border-radius: 12px; margin: 0 -8px; padding-left: 8px; padding-right: 8px; border-bottom-color: transparent; }
 .standings li.me.tap { padding-left: 8px; padding-right: 8px; }
 .game.theme-night .standings li.me, .game.theme-blue .standings li.me { background: rgba(255, 255, 255, 0.12); }
+
+/* Admin · top 10 des joueurs */
+.crowd-fr-band { height: 14px; background: linear-gradient(90deg, #2f5bff 0 66%, #fff 66% 83%, #e63946 83%); border-bottom: 2px solid rgba(0,0,0,0.25); }
+.crowd-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 4px; }
+.crowd-head h2 { font-size: 2.2rem; margin: 0; }
+.crowd-list li { align-items: center; }
+.crowd-list li.crowd-in { animation: crowd-pop 0.5s ease; }
+@keyframes crowd-pop { from { opacity: 0; transform: translateY(6px); } }
+.crowd-who { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.crowd-name { font-weight: 800; line-height: 1.2; }
+.crowd-sub { font-size: 0.8rem; opacity: 0.7; }
+.crowd-bar { display: block; height: 6px; border-radius: 9px; background: rgba(0,0,0,0.08); margin-top: 5px; overflow: hidden; }
+.theme-blue .crowd-bar { background: rgba(255,255,255,0.18); }
+.crowd-bar i { display: block; height: 100%; border-radius: 9px; background: var(--yellow); }
+.crowd-wait { font-weight: 700; opacity: 0.4; font-style: italic; }
+.crowd-list li.crowd-hid .score { opacity: 0.3; }
+@media (prefers-reduced-motion: reduce) { .crowd-list li.crowd-in { animation: none; } }
